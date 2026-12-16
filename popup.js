@@ -77,6 +77,7 @@
       licenseMeta.hidden = !expiry;
     }
     currentKeyHint = (status && status.key_hint) || '';
+    if (active && licenseKey) licenseKey.placeholder = 'Nhập key bản quyền';
     if (licenseActivate) licenseActivate.textContent = active ? 'Dùng key mới' : 'Kích hoạt';
     if (trialLicensed !== active) {
       trialLicensed = active;
@@ -91,6 +92,14 @@
     }
   }
 
+  // Cài lại extension: native host còn giữ key -> ô nhập hiện *****, bấm Kích hoạt là dùng lại.
+  async function paintSavedKey() {
+    const result = await sendLicenseMessage('LICENSE_SAVED_KEY');
+    if (!result.saved || settingsUnlocked || !licenseKey) return;
+    licenseKey.placeholder = '***************';
+    if (licenseMessage) licenseMessage.textContent = 'Máy này đã lưu key. Nhấn Kích hoạt để dùng lại.';
+  }
+
   async function refreshLicenseStatus() {
     // Hiện ngay trạng thái đã lưu (chữ ký đã được xác minh, không gọi mạng) để mở khóa popup tức thì,
     // rồi mới xác nhận lại với máy chủ (3-5 giây) ở nền. Không có bản lưu hợp lệ thì giữ "Đang kiểm tra…".
@@ -101,6 +110,7 @@
       // A short network outage may leave a still-valid signed offline cache.
       // Keep it usable, but never override a signed server revocation.
       paintLicenseStatus(result.status, result.status.licensed ? '' : (result.message || 'Không thể kiểm tra bản quyền.'));
+      if (result.status.reason === 'no_key') paintSavedKey();
     } else {
       paintLicenseStatus(null, result.message || 'Không thể kiểm tra bản quyền. Các tính năng đang bị khóa.');
     }
@@ -108,8 +118,9 @@
 
   async function activateLicense() {
     const key = String(licenseKey?.value || '').trim();
-    if (!key) {
-      paintLicenseStatus(null, 'Nhập key bản quyền trước khi kích hoạt.');
+    // Ô trống + chưa có key trong extension: service worker thử key lưu ở native host.
+    if (!key && currentKeyHint) {
+      showLicenseNotice('Nhập key bản quyền trước khi kích hoạt.', 'error');
       licenseKey?.focus();
       return;
     }

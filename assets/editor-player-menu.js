@@ -1,12 +1,9 @@
 /* ===== [Download] Native editor item in player context menus =====
  *
- * tiktok-hook.js owns the custom right-click menu for both Document PiP and
- * the standalone player window. Its data still lives in multi-select.js's
+ * tiktok-hook.js owns the custom right-click menu of the standalone player
+ * window. Its data still lives in multi-select.js's
  * isolated world. This small MAIN-world bridge appends one safe action after
  * the folder list and relays it back to that isolated script.
- *
- * It is intentionally loaded before tiktok-hook.js so the Document PiP API
- * can be observed and its short-lived document receives the same menu item.
  */
 (function () {
   'use strict';
@@ -321,7 +318,7 @@
 
   registerDocument(document);
 
-  // A local player (including Document PiP) receives this reply as a custom
+  // A local player receives this reply as a custom
   // event. It carries the canonical TikTok URL held by multi-select.js.
   window.addEventListener(DATA_EVENT, (event) => {
     const detail = event && event.detail;
@@ -403,27 +400,4 @@
       }, 121000);
     }
   });
-
-  // tiktok-hook.js creates Document PiP windows after this file loads. Attach
-  // to the new document as soon as Chrome resolves it so its menu is covered.
-  try {
-    const api = window.documentPictureInPicture;
-    const original = api && api.requestWindow;
-    if (typeof original === 'function' && !original.__tikEditorWrapped) {
-      const wrapped = async function (...args) {
-        const pipWindow = await original.apply(this, args);
-        try { registerDocument(pipWindow && pipWindow.document); } catch {}
-        return pipWindow;
-      };
-      wrapped.__tikEditorWrapped = true;
-      api.requestWindow = wrapped;
-      // Most Chromium builds expose this as a writable prototype method. A
-      // few expose a read-only instance property, so fall back to the
-      // prototype when assigning the instance did not take effect.
-      if (api.requestWindow !== wrapped) {
-        const proto = Object.getPrototypeOf(api);
-        if (proto && proto.requestWindow === original) proto.requestWindow = wrapped;
-      }
-    }
-  } catch {}
 })();

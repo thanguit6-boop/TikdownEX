@@ -69,8 +69,7 @@
   // `extensionLicensed` is only its default (false), not the stored state. A
   // freshly opened player window asks for its video stream in that gap, got
   // 'license_required' back and closed itself - which is why "Open video
-  // player" only worked some of the time while PiP (started by a click on an
-  // already loaded page) nearly always did. Stream/download requests that
+  // player" only worked some of the time. Stream/download requests that
   // arrive before the first license state wait for it (4 s at most).
   let licenseKnown = false;
   const licenseWaiters = [];
@@ -120,7 +119,6 @@
       }));
       if (!extensionLicensed) {
         window.dispatchEvent(new CustomEvent('__DOWNLOAD_HOVER_PREVIEW__', { detail: { enabled: false } }));
-        window.dispatchEvent(new CustomEvent('__DOWNLOAD_PLAYER_ALWAYS_ON_TOP__', { detail: { enabled: false } }));
         window.dispatchEvent(new CustomEvent('__DOWNLOAD_SUBFOLDER_CONTEXT_MENU__', { detail: { enabled: false } }));
       } else {
         // Ask each bridge to replay the user's saved preference after unlock.
@@ -157,7 +155,6 @@
       const playerOnlyStyle = document.createElement('style');
       playerOnlyStyle.id = '__download_player_hide_page_actions';
       playerOnlyStyle.textContent = [
-        '.__download_search_pip_btn',
         '.__download_search_player_btn',
         '.__download_search_download_btn',
         '.__download_search_speed_btn',
@@ -219,7 +216,7 @@
 
   /*
    * The MAIN-world hook cannot call chrome.runtime.sendMessage.  This bridge
-   * is limited to TikTok video URLs and powers the search-card PiP/download
+   * is limited to TikTok video URLs and powers the search-card player/download
    * controls without making the user open an individual video page first.
    */
   const searchPipRequest = '__DOWNLOAD_SEARCH_PIP_MEDIA_REQUEST__';
@@ -305,7 +302,7 @@
   });
 
   // Streams that TikTok itself delivered to this page: the MAIN-world hook finds them in the JSON of the page's API calls
-  // and posts them here. background.js keeps them only to answer PLAYBACK requests (hover preview, PiP, player window);
+  // and posts them here. background.js keeps them only to answer PLAYBACK requests (hover preview, player window);
   // a download never uses them. The hook holds what it found before this script was running and posts it again when
   // __DOWNLOAD_PLAYER_BRIDGE_READY__ is dispatched below.
   const pageStreamsType = '__DOWNLOAD_PAGE_STREAMS__';
@@ -342,32 +339,47 @@
   // the reusable popup window, so its metadata request never races this bridge.
   window.dispatchEvent(new CustomEvent('__DOWNLOAD_PLAYER_BRIDGE_READY__'));
 
-  // "Luôn hiển thị trên cùng" (popup.html -> chrome.storage.local). The
-  // MAIN-world hook cannot read chrome.storage, so the current value is relayed
-  // to it with a CustomEvent: once at startup and again on every change, which
-  // makes toggling the option in the popup take effect immediately.
+  // "Luôn hiển thị trên cùng" (popup.html -> chrome.storage.local).  The player buttons always open the dedicated
+  // window; with the option on, that window is also pinned above the others.  Chrome cannot do that, so background.js
+  // asks the native host, which finds the window by the title given to it here.
   const PLAYER_ALWAYS_ON_TOP_KEY = 'playerAlwaysOnTop';
+  const PLAYER_WINDOW_TITLE = 'Trình phát video · Tik Video Toolkit'; // keep in step with tik_native_host.py
   let playerAlwaysOnTopCache = null;
-  const sendPlayerAlwaysOnTop = (enabled) => {
+  let playerWindowPinned = false;
+  let playerTitleWatch = null;
+  let isPlayerWindow = false;
+  try { isPlayerWindow = new URL(location.href).searchParams.has('__download_player'); } catch {}
+  const keepPlayerTitle = () => {
+    if (document.title !== PLAYER_WINDOW_TITLE) document.title = PLAYER_WINDOW_TITLE;
+  };
+  const syncPlayerPin = () => {
+    if (!isPlayerWindow || playerAlwaysOnTopCache === null) return;
+    const topmost = extensionLicensed && playerAlwaysOnTopCache;
+    if (topmost === playerWindowPinned) return;
+    playerWindowPinned = topmost;
+    if (topmost && !playerTitleWatch) {
+      keepPlayerTitle(); // TikTok rewrites the title as the page loads: put it back every time
+      playerTitleWatch = new MutationObserver(keepPlayerTitle);
+      playerTitleWatch.observe(document.head || document.documentElement, { childList: true, subtree: true, characterData: true });
+    }
+    sendRuntimeMessage({ type: '__DOWNLOAD_PLAYER_PIN__', topmost }, (result, runtimeError) => {
+      if (runtimeError || !result || result.ok !== true) console.warn('[Tik Video Toolkit] Không ghim được cửa sổ trình phát (cần native host bản 9).');
+    });
+  };
+  const setPlayerAlwaysOnTop = (enabled) => {
     playerAlwaysOnTopCache = enabled === true;
-    try {
-      window.dispatchEvent(new CustomEvent('__DOWNLOAD_PLAYER_ALWAYS_ON_TOP__', {
-        detail: { enabled: extensionLicensed && playerAlwaysOnTopCache },
-      }));
-    } catch {}
+    syncPlayerPin();
   };
   try {
     storageGet(PLAYER_ALWAYS_ON_TOP_KEY, (res) => {
-      sendPlayerAlwaysOnTop(res && res[PLAYER_ALWAYS_ON_TOP_KEY] === true);
+      setPlayerAlwaysOnTop(res && res[PLAYER_ALWAYS_ON_TOP_KEY] === true);
     });
     onStorageChanged((changes, area) => {
       if (area === 'local' && changes[PLAYER_ALWAYS_ON_TOP_KEY]) {
-        sendPlayerAlwaysOnTop(changes[PLAYER_ALWAYS_ON_TOP_KEY].newValue === true);
+        setPlayerAlwaysOnTop(changes[PLAYER_ALWAYS_ON_TOP_KEY].newValue === true);
       }
     });
-    window.addEventListener('__DOWNLOAD_PLAYER_ALWAYS_ON_TOP_REQUEST__', () => {
-      if (playerAlwaysOnTopCache !== null) sendPlayerAlwaysOnTop(playerAlwaysOnTopCache);
-    });
+    window.addEventListener('__DOWNLOAD_PLAYER_ALWAYS_ON_TOP_REQUEST__', syncPlayerPin); // after the license unlocks
   } catch {}
 
   // "Menu chuột phải thư mục con" (popup.html -> chrome.storage.local).  Same
@@ -459,7 +471,7 @@
     try {
       // A DOM attribute is readable from the MAIN world too, unlike JavaScript
       // globals created by an isolated content script. It makes the setting
-      // available to closed-shadow previews and Document PiP media elements.
+      // available to closed-shadow previews.
       document.documentElement.setAttribute(
         'data-download-volume-balance',
         JSON.stringify(effectiveSettings),

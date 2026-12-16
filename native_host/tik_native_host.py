@@ -65,6 +65,35 @@ TIN NHẮN extension -> host (trường "id" nếu có sẽ được trả nguy�
            launch.json      host ghi {"pid","time"} khi vừa mở app: tránh mở bản thứ hai
            <id>.job.json    host ghi: {"schema":1,"id","batches":[{"dir","name","links":[]}]}
            <id>.reply.json  TikdownTP ghi {"ok":true|false,"error","message"} khi nhận/từ chối
+  {"action": "topmost_segment_window", "seconds": 6}
+      -> {"ok": true, "action": "topmost_segment_window", "found": 1}
+         Ghim cửa sổ "Chia đoạn" đi cùng player PiP (tiêu đề bắt đầu bằng "Chia đoạn" và có
+         " · PiP") lên trên cùng của Windows, giống cửa sổ PiP "Luôn hiển thị trên cùng".
+         Chrome không cho extension tự đặt cửa sổ thường ở chế độ đó. Host chỉ đổi cờ
+         "topmost" của đúng cửa sổ Chrome ấy: không mở gì, không đọc nội dung. Chờ tối đa
+         "seconds" (mặc định 6, tối đa 10) cho tới khi cửa sổ xuất hiện; found = số cửa sổ đã
+         ghim (0 = chưa thấy cửa sổ nào, vẫn ok). "topmost": false thì bỏ ghim.
+  {"action": "topmost_player_window", "seconds": 6, "topmost": true}
+      -> {"ok": true, "action": "topmost_player_window", "found": 1}
+         Như trên, cho cửa sổ trình phát riêng khi bật "Luôn hiển thị trên cùng" (tiêu đề bắt
+         đầu bằng "Trình phát video · Tik Video Toolkit").
+  {"action": "machine_guid"}
+      -> {"ok": true, "action": "machine_guid", "machine_guid": "<GUID>"}
+         Đọc MachineGuid của Windows (HKLM\\SOFTWARE\\Microsoft\\Cryptography) để extension băm ra
+         mã máy dùng chung cho mọi profile Chrome trên máy (bản quyền 1 key / 1 máy). Chỉ đọc,
+         không ghi gì; extension chỉ gửi bản băm lên server, không gửi GUID. Host cũ (version
+         dưới 7) trả unknown_action: extension tự dùng mã ngẫu nhiên theo từng profile.
+  {"action": "key_save", "key": "..."}  -> {"ok": true}
+  {"action": "key_load"}                -> {"ok": true, "key": "..." | ""}
+         Giữ 1 bản key bản quyền ở %LOCALAPPDATA%\\TikVideoToolkit\\license_key.json để gỡ rồi cài
+         lại extension vẫn kích hoạt lại được. Key không được ghi vào log (từ version 8).
+  {"action": "settings_save", "settings": {...}}  -> {"ok": true}
+  {"action": "settings_load"}                     -> {"ok": true, "settings": {...}}
+         Giữ 1 bản cài đặt của popup (công tắc, thông số, đường dẫn app...) ở
+         %LOCALAPPDATA%\\TikVideoToolkit\\settings_backup.json (từ version 10) để gỡ rồi cài lại
+         extension vẫn khôi phục được. Host chỉ lưu nguyên object extension gửi (tối đa 512 KB),
+         không đọc nội dung; chưa có file thì settings_load trả "settings": {}. Host cũ (dưới
+         version 10) trả unknown_action: extension bỏ qua và không sao lưu.
   Lỗi luôn có dạng {"ok": false, "error": "<mã>", "message": "<tiếng Việt>"}.
   Mã lỗi: bad_request, unknown_action, unsupported_os, app_path_missing,
   app_path_invalid, app_not_found, app_bad_type, video_path_missing,
@@ -74,7 +103,7 @@ TIN NHẮN extension -> host (trường "id" nếu có sẽ được trả nguy�
   root_marker_write_failed, folder_picker_failed, app_picker_failed,
   app_picker_timeout, launch_failed, internal_error, batch_invalid, batch_duplicate,
   link_invalid, too_many_links, name_invalid, inbox_write_failed, tikdowntp_no_reply,
-  tikdowntp_rejected.
+  tikdowntp_rejected, machine_guid_unavailable, settings_invalid, settings_save_failed.
 
 CÁCH MỞ APP (chọn theo đuôi file của appPath):
   .exe : chạy  <exe> --from-main-app --open-video "<video>" [--open-root
@@ -132,7 +161,7 @@ import time
 import traceback
 
 HOST_NAME = "com.tik_video_toolkit.editor_bridge"
-HOST_VERSION = 5
+HOST_VERSION = 10
 # Bản đóng gói PyInstaller (.exe): __file__ trỏ vào thư mục tạm lúc giải nén, nên lấy
 # thư mục chứa chính file .exe làm HERE (nơi đặt file khai báo .json).
 FROZEN = bool(getattr(sys, "frozen", False))
@@ -193,6 +222,22 @@ TIKDOWNTP_URL_RE = re.compile(r"^https://([a-z0-9-]+\.)*tiktok\.com/\S+$", re.IG
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 STILL_ACTIVE = 259
 # ===== [/Download] TikdownTP constants =====
+
+# ===== [Download] Segment window on top =====
+SEGMENT_WINDOW_TITLE = "Chia đoạn"   # giữ khớp document.title trong segments.js
+SEGMENT_WINDOW_PIP_MARK = " · PiP"   # segments.js thêm vào tiêu đề cửa sổ đi cùng player PiP
+SEGMENT_WINDOW_WIN_MARK = " · Ghim"  # như trên, cho cửa sổ đi cùng cửa sổ trình phát riêng
+PLAYER_WINDOW_TITLE = "Trình phát video · Tik Video Toolkit"  # giữ khớp tiktok-loader.js
+CHROME_WINDOW_CLASS = "Chrome_WidgetWin_1"
+TOPMOST_DEFAULT_SECONDS = 6
+TOPMOST_MAX_SECONDS = 10             # < 30 giây (service worker của Chrome ngủ sau 30 giây)
+TOPMOST_POLL_SECONDS = 0.15
+HWND_TOPMOST = -1
+HWND_NOTOPMOST = -2
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_NOACTIVATE = 0x0010
+# ===== [/Download] Segment window on top =====
 
 MAX_TEXT_LEN = 1024            # độ dài tối đa của 1 đường dẫn nhận từ extension
 MAX_INCOMING_BYTES = 1024 * 1024  # tin nhắn gửi tới host chỉ nhỏ xíu, chặn cái quá khổ
@@ -1119,6 +1164,93 @@ def _pid_alive(pid):
     return True
 
 
+# ===== [Download] Segment window on top =====
+def _user32_with_types():
+    """user32 + kiểu hàm callback của EnumWindows, khai báo đủ kiểu để chạy đúng trên Windows 64-bit."""
+    import ctypes
+    user32 = ctypes.windll.user32
+    enum_proc = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+    user32.EnumWindows.argtypes = [enum_proc, ctypes.c_void_p]
+    user32.IsWindowVisible.argtypes = [ctypes.c_void_p]
+    user32.GetClassNameW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
+    user32.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
+    user32.SetWindowPos.argtypes = [
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+        ctypes.c_int, ctypes.c_int, ctypes.c_uint,
+    ]
+    user32.SetWindowPos.restype = ctypes.c_int
+    return user32, enum_proc
+
+
+def _find_segment_windows(user32, enum_proc, player=False):
+    """HWND của các cửa sổ Chrome đang hiện cần ghim: cửa sổ "Chia đoạn" có dấu, hoặc cửa sổ trình phát."""
+    import ctypes
+    found = []
+
+    def visit(hwnd, _lparam):
+        try:
+            if not hwnd or not user32.IsWindowVisible(hwnd):
+                return 1
+            cls = ctypes.create_unicode_buffer(64)
+            user32.GetClassNameW(hwnd, cls, 64)
+            if cls.value != CHROME_WINDOW_CLASS:
+                return 1
+            title = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, title, 256)
+            text = title.value
+            if player:
+                wanted = text.startswith(PLAYER_WINDOW_TITLE)
+            else:
+                wanted = text.startswith(SEGMENT_WINDOW_TITLE) and (
+                    SEGMENT_WINDOW_PIP_MARK in text or SEGMENT_WINDOW_WIN_MARK in text)
+            if wanted:
+                found.append(hwnd)
+        except Exception:
+            pass
+        return 1
+
+    callback = enum_proc(visit)  # giữ tham chiếu suốt lúc EnumWindows chạy
+    user32.EnumWindows(callback, None)
+    return found
+
+
+def keep_segment_window_on_top(seconds_value=None, topmost_value=True, player=False):
+    """Ghim (hoặc bỏ ghim) cửa sổ "Chia đoạn" của player PiP: cờ topmost của Windows.
+
+    Cửa sổ PiP "Luôn hiển thị trên cùng" luôn nằm trên mọi cửa sổ; cửa sổ Chia đoạn đặt cạnh nó
+    là cửa sổ Chrome thường nên bị các cửa sổ khác che. Chrome không cho extension đặt cờ này,
+    nên host làm giúp: chỉ đổi cờ của đúng cửa sổ tìm được theo tiêu đề, không di chuyển,
+    không đổi kích thước, không giành focus. Cửa sổ có thể chưa hiện ngay (vừa được tạo):
+    thử lại mỗi ~0,15 giây tới hết "seconds"."""
+    if not _is_windows():
+        raise HostError("unsupported_os", "Chỉ hỗ trợ ghim cửa sổ trên Windows.")
+    try:
+        seconds = float(seconds_value) if seconds_value is not None else float(TOPMOST_DEFAULT_SECONDS)
+    except (TypeError, ValueError):
+        seconds = float(TOPMOST_DEFAULT_SECONDS)
+    if not seconds >= 0:  # cũng loại NaN
+        seconds = float(TOPMOST_DEFAULT_SECONDS)
+    seconds = min(seconds, float(TOPMOST_MAX_SECONDS))
+    topmost = topmost_value is not False
+    import ctypes
+    user32, enum_proc = _user32_with_types()
+    insert_after = ctypes.c_void_p(HWND_TOPMOST if topmost else HWND_NOTOPMOST)
+    flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+    deadline = time.time() + seconds
+    done = set()
+    while True:
+        for hwnd in _find_segment_windows(user32, enum_proc, player):
+            if hwnd not in done and user32.SetWindowPos(hwnd, insert_after, 0, 0, 0, 0, flags):
+                done.add(hwnd)
+        if done or time.time() >= deadline:
+            break
+        time.sleep(TOPMOST_POLL_SECONDS)
+    action = "topmost_player_window" if player else "topmost_segment_window"
+    log("%s: topmost=%r, đã đổi %d cửa sổ" % (action, topmost, len(done)))
+    return {"ok": True, "action": action, "found": len(done)}
+# ===== [/Download] Segment window on top =====
+
+
 def _tikdowntp_running(inbox):
     """TikdownTP đang chạy nếu heartbeat.json còn tươi (TikdownTP ghi mỗi giây)."""
     for attempt in range(2):
@@ -1348,6 +1480,106 @@ def send_to_tikdowntp(req):
 # ===== [/Download] send_to_tikdowntp =====
 
 
+# ===== [Download] machine_guid =====
+MACHINE_GUID_SUBKEY = r"SOFTWARE\Microsoft\Cryptography"
+MACHINE_GUID_RE = re.compile(r"^[0-9A-Fa-f-]{16,64}$")
+
+
+def read_machine_guid():
+    """Trả về MachineGuid của Windows (giá trị này là của cả máy, mọi profile Chrome đều thấy giống nhau).
+
+    Extension dùng nó làm mã máy cho bản quyền: băm rồi mới gửi lên server. Host chỉ đọc registry,
+    không ghi gì, và không ghi GUID vào log."""
+    if not _is_windows():
+        raise HostError("unsupported_os", "Chỉ hỗ trợ đọc mã máy trên Windows.")
+    import winreg
+    try:
+        # KEY_WOW64_64KEY: bản Python / .exe 32-bit vẫn đọc đúng khóa 64-bit, không bị chuyển hướng registry.
+        access = winreg.KEY_READ | winreg.KEY_WOW64_64KEY
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, MACHINE_GUID_SUBKEY, 0, access) as key:
+            value = str(winreg.QueryValueEx(key, "MachineGuid")[0]).strip()
+    except OSError as exc:
+        raise HostError("machine_guid_unavailable", "Không đọc được mã máy của Windows: " + str(exc))
+    if not MACHINE_GUID_RE.match(value):
+        raise HostError("machine_guid_unavailable", "Mã máy của Windows không hợp lệ.")
+    log("machine_guid: đã đọc mã máy")
+    return {"ok": True, "action": "machine_guid", "machine_guid": value}
+# ===== [/Download] machine_guid =====
+
+
+# ===== [Download] saved license key =====
+SAVED_KEY_RE = re.compile(r"^[A-Z0-9]{8,64}$")
+
+
+def _saved_key_path():
+    return os.path.join(os.path.dirname(_log_path()), "license_key.json")
+
+
+def save_license_key(value):
+    if not isinstance(value, str) or not SAVED_KEY_RE.match(value):
+        raise HostError("key_invalid", "Key không đúng định dạng.")
+    path = _saved_key_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"key": value}, f)
+        os.replace(path + ".tmp", path)
+    except OSError as exc:
+        raise HostError("key_save_failed", "Không lưu được key: " + str(exc))
+    return {"ok": True, "action": "key_save"}
+
+
+def load_license_key():
+    value = (_read_json_file(_saved_key_path()) or {}).get("key")
+    if not isinstance(value, str) or not SAVED_KEY_RE.match(value):
+        value = ""
+    return {"ok": True, "action": "key_load", "key": value}
+# ===== [/Download] saved license key =====
+
+
+# ===== [Download] saved settings =====
+SETTINGS_BACKUP_MAX_BYTES = 512 * 1024
+
+
+def _settings_backup_path():
+    return os.path.join(os.path.dirname(_log_path()), "settings_backup.json")
+
+
+def save_settings_backup(value):
+    """Ghi nguyên object cài đặt extension gửi sang settings_backup.json (thay hẳn bản cũ)."""
+    if not isinstance(value, dict):
+        raise HostError("settings_invalid", "Cài đặt cần là 1 object JSON.")
+    try:
+        text = json.dumps({"version": 1, "settings": value}, ensure_ascii=False)
+    except (TypeError, ValueError):
+        raise HostError("settings_invalid", "Cài đặt không chuyển được sang JSON.")
+    if len(text.encode("utf-8")) > SETTINGS_BACKUP_MAX_BYTES:
+        raise HostError("settings_invalid", "Cài đặt quá lớn để lưu.")
+    path = _settings_backup_path()
+    temp_path = path + ".tmp-" + str(os.getpid())
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(temp_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        os.replace(temp_path, path)
+    except OSError as exc:
+        try:
+            os.remove(temp_path)
+        except OSError:
+            pass
+        raise HostError("settings_save_failed", "Không lưu được cài đặt: " + str(exc))
+    log("settings_save: đã lưu %d mục" % len(value))
+    return {"ok": True, "action": "settings_save"}
+
+
+def load_settings_backup():
+    value = (_read_json_file(_settings_backup_path()) or {}).get("settings")
+    if not isinstance(value, dict):
+        value = {}
+    return {"ok": True, "action": "settings_load", "settings": value}
+# ===== [/Download] saved settings =====
+
+
 def handle_request(req):
     if not isinstance(req, dict):
         return _fail("bad_request", "Tin nhắn không hợp lệ (cần là 1 object JSON).")
@@ -1379,6 +1611,20 @@ def handle_request(req):
             resp = open_folder(req.get("rootPath"), req.get("rootToken"))
         elif action == "send_to_tikdowntp":
             resp = send_to_tikdowntp(req)
+        elif action == "topmost_segment_window":
+            resp = keep_segment_window_on_top(req.get("seconds"), req.get("topmost"))
+        elif action == "topmost_player_window":
+            resp = keep_segment_window_on_top(req.get("seconds"), req.get("topmost"), player=True)
+        elif action == "machine_guid":
+            resp = read_machine_guid()
+        elif action == "key_save":
+            resp = save_license_key(req.get("key"))
+        elif action == "key_load":
+            resp = load_license_key()
+        elif action == "settings_save":
+            resp = save_settings_backup(req.get("settings"))
+        elif action == "settings_load":
+            resp = load_settings_backup()
         elif action == "locate_folder":
             resp = locate_folder(
                 req.get("folderName"),

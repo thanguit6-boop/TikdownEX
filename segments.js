@@ -246,7 +246,16 @@
   const src = /^https:\/\//i.test(rawSrc) ? rawSrc : '';
   let anchor = parseAnchor(params.get('a'));
 
-  document.title = 'Chia đoạn · ' + count;
+  // The window that goes with the always-on-top (PiP) player is marked: the native host finds it by this title and keeps
+  // it on top of the other windows too (see pinOnTop() in background.js).
+  const title = 'Chia đoạn · ' + count;
+  document.title = title + (/:pip$/.test(key) ? ' · PiP' : '');
+  // The dedicated player window is pinned only with "Luôn hiển thị trên cùng": its segment window is marked then too.
+  if (/:win$/.test(key)) {
+    chrome.storage.local.get('playerAlwaysOnTop', (res) => {
+      if (res && res.playerAlwaysOnTop === true) document.title = title + ' · Ghim';
+    });
+  }
 
   const grid = document.getElementById('grid');
   const cells = [];

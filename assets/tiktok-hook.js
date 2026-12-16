@@ -1,11 +1,10 @@
-(function(){(function(){var N,G,W,z;if(window.__DOWNLOAD_HOOK__)return;window.__DOWNLOAD_HOOK__=!0;const b=()=>{};let q="",P=null;function ee(){try{const e=location.pathname.match(/^\/@([^/?#]+)/);return e?e[1]:""}catch{return""}}function te(e){if(!e||typeof e!="object")return!1;const r=e.commerceUserInfo;if(r&&typeof r=="object"&&(r.commerceUser===!0||typeof r.category=="string"&&r.category.length>0||typeof r.sellerLevel=="number"&&r.sellerLevel>0||r.starInfo&&typeof r.starInfo=="object")||e.ttSeller===!0)return!0;if(e.bioLink&&typeof e.bioLink=="object"){const d=String(e.bioLink.link||"");if(/tiktok\.com\/.*\/shop|\/shop\/|tiktok\.com\/@[^/]+\/shop/i.test(d))return!0}return!1}let p={backgroundPlay:!1,autoPiP:!1,volumeNormalizer:!1,playbackSpeed:1};const M=(N=Object.getOwnPropertyDescriptor(Document.prototype,"hidden"))==null?void 0:N.get,F=(G=Object.getOwnPropertyDescriptor(Document.prototype,"visibilityState"))==null?void 0:G.get;function _(){return M?!!M.call(document):!1}const re=window.requestAnimationFrame.bind(window),oe=window.cancelAnimationFrame.bind(window);let D=!1;function ne(){D||(D=!0,window.requestAnimationFrame=e=>_()?window.setTimeout(()=>e(performance.now()),16):re(e),window.cancelAnimationFrame=e=>{_()?window.clearTimeout(e):oe(e)})}ne(),window.addEventListener("__download_settings__",e=>{const r=e.detail;r&&typeof r=="object"&&(p={...p,...r},K(),C(),A())});try{Object.defineProperty(document,"hidden",{configurable:!0,get(){return p.backgroundPlay?!1:_()}}),Object.defineProperty(document,"visibilityState",{configurable:!0,get(){return p.backgroundPlay?"visible":F?F.call(document):"visible"}})}catch{}let x=!1;function ie(){return p.autoPiP&&(_()||!document.hasFocus())}async function E(e){if(!ie()||x)return;const r=j();if(!(!r||document.pictureInPictureElement===r)){x=!0;try{T(r),await r.requestPictureInPicture()}catch{B()}finally{x=!1}}}function A(e){setTimeout(()=>E(),250),setTimeout(()=>E(),700),setTimeout(()=>E(),1400),setTimeout(()=>E(),2400)}async function R(){if(document.pictureInPictureElement)try{await document.exitPictureInPicture()}catch{}}const U=e=>{e.isTrusted&&(p.autoPiP&&(e.type==="visibilitychange"?_()?A():R():e.type==="blur"?setTimeout(()=>{document.hasFocus()||A()},150):e.type==="focus"&&R()),p.backgroundPlay&&e.stopImmediatePropagation())};for(const e of["visibilitychange","pagehide","blur","focus"])window.addEventListener(e,U,!0),document.addEventListener(e,U,!0);function ce(){document.querySelectorAll("video").forEach(e=>{const r=p.playbackSpeed||1;if(Math.abs(e.playbackRate-r)>.01)try{e.playbackRate=r}catch{}})}const v=((W=window.AudioContext)==null?void 0:W.prototype)||((z=window.webkitAudioContext)==null?void 0:z.prototype),V=v==null?void 0:v.createMediaElementSource;if(v&&V){const e=new WeakSet;v.createMediaElementSource=function(r){const d=V.call(this,r);if(e.has(r))return d;e.add(r);try{const h=this,c=h.createDynamicsCompressor();c.threshold.value=-24,c.knee.value=30,c.ratio.value=12,c.attack.value=.003,c.release.value=.25;const g=h.createGain();g.gain.value=1.5;const s=d.connect;let a=!0;d.connect=function(f,y,k){return a&&(a=!1,p.volumeNormalizer)?(s.call(this,c),c.connect(g),g.connect(f,y,k),f):s.call(this,f,y,k)}}catch{}return d}}function C(){if("mediaSession"in navigator)try{navigator.mediaSession.setActionHandler("enterpictureinpicture",async()=>{if(!p.autoPiP)return;const e=j();if(e){T(e);try{await e.requestPictureInPicture()}catch{B()}}}),navigator.mediaSession.setActionHandler("nexttrack",()=>{ae(),setTimeout(O,100),A("media-nexttrack")}),navigator.mediaSession.setActionHandler("previoustrack",()=>{le(),setTimeout(O,100),A("media-previoustrack")})}catch{}}function T(e){e.removeAttribute("disablepictureinpicture"),e.disablePictureInPicture=!1,p.autoPiP?(e.setAttribute("autopictureinpicture","true"),e.autoPictureInPicture=!0):(e.removeAttribute("autopictureinpicture"),e.autoPictureInPicture=!1)}function se(){document.querySelectorAll("video").forEach(e=>{try{T(e),e.__downloadHookPipPlaying||(e.__downloadHookPipPlaying=!0,e.addEventListener("playing",()=>{const r=document.pictureInPictureElement;if(!(!p.autoPiP||!r||r===e))try{T(e),e.requestPictureInPicture().catch(()=>{})}catch{}}))}catch{}})}function O(){if(!p.autoPiP||!("mediaSession"in navigator))return;const e=j();if(e)try{document.pictureInPictureElement||(navigator.mediaSession.metadata=new MediaMetadata({title:"Download",artist:"Auto PiP Enabled",artwork:[]})),navigator.mediaSession.playbackState=e.paused?"paused":"playing"}catch{}}function B(){var e;try{(e=document.querySelector('[data-e2e="more-menu-popover_mini-player"]'))==null||e.click()}catch{}}function ae(){const e=document.querySelector('[data-e2e="arrow-right"], [data-e2e="arrow-down"], button[data-e2e="video-switch-next"]');if(e){e.click();return}(document.querySelector('[data-e2e="recommend-list-item-container"]')||document.getElementById("app")||document.documentElement).dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",code:"ArrowDown",keyCode:40,which:40,bubbles:!0,cancelable:!0,composed:!0,view:window})),setTimeout(()=>window.scrollBy({top:window.innerHeight,behavior:"smooth"}),150)}function le(){const e=document.querySelector('[data-e2e="arrow-left"], [data-e2e="arrow-up"], button[data-e2e="video-switch-prev"]');if(e){e.click();return}(document.querySelector('[data-e2e="recommend-list-item-container"]')||document.getElementById("app")||document.documentElement).dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",code:"ArrowUp",keyCode:38,which:38,bubbles:!0,cancelable:!0,composed:!0,view:window})),setTimeout(()=>window.scrollBy({top:-window.innerHeight,behavior:"smooth"}),150)}function j(){var d;const e=Array.from(document.querySelectorAll("video"));if(!e.length)return null;const r=window.innerHeight/2;return((d=e.map(h=>{const c=h.getBoundingClientRect(),g=Math.max(0,Math.min(c.bottom,window.innerHeight)-Math.max(c.top,0)),s=Math.max(0,Math.min(c.right,window.innerWidth)-Math.max(c.left,0)),a=g*s,f=Math.abs((c.top+c.bottom)/2-r),y=(h.paused?0:1e6)+(h.readyState>=2?1e5:0)+a-f;return{video:h,score:y}}).sort((h,c)=>c.score-h.score)[0])==null?void 0:d.video)||null}function K(){ce(),se(),O()}C(),setInterval(C,2e3),setInterval(K,1e3);try{const e=window.fetch;window.fetch=function(...r){var h;const p=e.apply(this,r);p.then(d=>{try{const c=typeof r[0]=="string"?r[0]:r[0]instanceof Request?r[0].url:((h=r[0])==null?void 0:h.url)||"";typeof c=="string"&&/tiktok\.com\/api\//.test(c)&&!/\/inbox\/|\/notice|\/check\b/i.test(c)&&d.clone().json().then(s=>{var Y,$,J,Q,X;let a=[];if(Array.isArray(s==null?void 0:s.itemList))a=s.itemList;else if(Array.isArray(s==null?void 0:s.items))a=s.items;else if(Array.isArray(s==null?void 0:s.aweme_list))a=s.aweme_list;else if(s&&typeof s=="object")for(const t of Object.keys(s)){const n=s[t];if(Array.isArray(n)&&n.length&&n[0]&&typeof n[0]=="object"){if((n[0].id||n[0].aweme_id)&&(n[0].author||n[0].video||n[0].music)){a=n;break}const wKey=n[0].item?"item":(n[0].aweme_info?"aweme_info":null);if(wKey&&n[0][wKey]&&(n[0][wKey].id||n[0][wKey].aweme_id)&&(n[0][wKey].author||n[0][wKey].video||n[0][wKey].music)){a=n.map(x=>x&&x[wKey]).filter(Boolean);break}}}if(!a.length)return;try{window.__tvtCapturePageStreams&&window.__tvtCapturePageStreams(a)}catch{}b("item_list response:",c.slice(0,120),"items=",a.length);const f=ee();if(f&&q!==f&&(q=f,P=null,b("profile owner changed →",f,"(reset shop flag)")),f&&P===null){let t=!1;for(const n of a)if(((Y=n==null?void 0:n.author)==null?void 0:Y.uniqueId)===f&&(t=!0,te(n.author))){P=!0;const m=n.author.commerceUserInfo,w=n.author.bioLink;b("profile owner",f,"detected as SHOP creator",{commerceUserInfo:m?Object.keys(m).slice(0,10):null,ttSeller:n.author.ttSeller,bioLink:w&&typeof w=="object"?w.link:null});break}P===null&&t&&(P=!1,b("profile owner",f,"detected as NON-shop creator"))}try{window.postMessage({type:"__DOWNLOAD_PROBE_URL__",url:c.slice(0,200)+" → items: "+a.length},"*")}catch{}const y=[],k=[],H=[];for(const t of a){if(!t)continue;const n=String(t.id||t.video_id||t.aweme_id||"");if(!n||!/^\d{6,}$/.test(n))continue;let m=!1;if(Array.isArray(t.anchors))for(const i of t.anchors){if(!i||i.type!==33)continue;const u=String(i.schema||i.action_url||""),o=i.extra||{},S=/\/shop\//.test(u)||!!o.product_id||!!o.shop_id,L=typeof i.keyword=="string"?i.keyword:"",fe=/capcut|edit like|editing made|template|effect/i.test(L);if(S||L&&!fe){m=!0;break}if(!L&&!u&&!Object.keys(o).length){m=!0;break}}if(!m&&Array.isArray(t.anchors_extras)){for(const i of t.anchors_extras)if(i&&(i.type===33||i.anchor_type===33)){m=!0;break}}if(!m&&Array.isArray(t.contents)){for(const i of t.contents)if(i){if(Array.isArray(i.anchors)){for(const u of i.anchors)if(u&&u.type===33){m=!0;break}}if(m)break}}let w=!1;const l=t.commerceProductInfo||t.commerce_product_info;if(l&&typeof l=="object"){const i=l.products||l.product_list;if(Array.isArray(i)&&i.length>0){const u=i[0];u&&(u.product_id||u.title)&&(w=!0)}else(l.product_id||l.title)&&(w=!0)}let I=!1,Z=!1;!m&&!w&&(t.isECVideo===1||t.isECVideo===!0)&&(Array.isArray(t.anchors)&&t.anchors.some(u=>u&&u.type===54)?P===!0&&(I=!0,Z=!0):I=!0);const ue=m||w||I;if(H.length<5){const i=Array.isArray(t.anchors)?t.anchors.map(o=>({type:o==null?void 0:o.type,keyword:typeof(o==null?void 0:o.keyword)=="string"?o.keyword.slice(0,40):o==null?void 0:o.keyword,extra_keys:o!=null&&o.extra&&typeof o.extra=="object"?Object.keys(o.extra).slice(0,10):null})):null,u=l&&typeof l=="object"?{keys:Object.keys(l).slice(0,10),productsLen:Array.isArray(l.products)?l.products.length:null,product0_id:(J=($=l.products)==null?void 0:$[0])==null?void 0:J.product_id,product0_title:typeof((X=(Q=l.products)==null?void 0:Q[0])==null?void 0:X.title)=="string"?l.products[0].title.slice(0,40):null,direct_product_id:l.product_id,direct_title:typeof l.title=="string"?l.title.slice(0,40):null}:null;H.push({id:n,hasShopAnchor:m,hasRealCommerceProduct:w,relaxedByProfileShop:Z,anchorsDump:i,AnchorTypes:t.AnchorTypes,isECVideo:t.isECVideo,cpiDump:u,anchors_extras:Array.isArray(t.anchors_extras)?t.anchors_extras.map(o=>({type:o==null?void 0:o.type,anchor_type:o==null?void 0:o.anchor_type,keys:o?Object.keys(o).slice(0,8):null})):t.anchors_extras,contents_summary:Array.isArray(t.contents)?t.contents.map(o=>({desc:typeof(o==null?void 0:o.desc)=="string"?o.desc.slice(0,60):null,anchorTypes:Array.isArray(o==null?void 0:o.anchors)?o.anchors.map(S=>S==null?void 0:S.type):null})):null,desc:typeof t.desc=="string"?t.desc.slice(0,120):null,itemKeys:Object.keys(t).filter(o=>/commerce|product|anchor|shop|ec|tcm/i.test(o)),allKeys:Object.keys(t).slice(0,40)})}ue?y.push(n):!I&&(t.isECVideo===0||t.isECVideo===!1||t.isECVideo===void 0)&&!t.AnchorTypes&&(Array.isArray(t.anchors)&&t.anchors.some(u=>u&&u.type===54)||k.push(n))}const _ks=window.__downloadKnownShop||(window.__downloadKnownShop=new Set());for(const x of a){if(x&&x.author&&x.author.uniqueId&&te(x.author))_ks.add(x.author.uniqueId)}let _upg=0;for(const x of a){if(!x||!x.author||!x.author.uniqueId)continue;if(_ks.has(x.author.uniqueId)){const id=x.id||x.aweme_id;if(!id)continue;const ni=k.indexOf(id);if(ni>=0)k.splice(ni,1);if(!y.includes(id)){y.push(id);_upg++}}}b("[D7] knownShopCreators set:",_ks.size,"upgraded ids=",_upg),b("item_list classified: total=",a.length," shop=",y.length," nonShop=",k.length," unclassified=",a.length-y.length-k.length),window.postMessage({type:"__DOWNLOAD_PROFILE_POSTS__",shopIds:y,nonShopIds:k,total:a.length,sample:H},"*")}).catch(()=>{})}catch{}}).catch(()=>{});return p}}catch{}
+(function(){(function(){var N,G,W,z;if(window.__DOWNLOAD_HOOK__)return;window.__DOWNLOAD_HOOK__=!0;const b=()=>{};let q="",P=null;function ee(){try{const e=location.pathname.match(/^\/@([^/?#]+)/);return e?e[1]:""}catch{return""}}function te(e){if(!e||typeof e!="object")return!1;const r=e.commerceUserInfo;if(r&&typeof r=="object"&&(r.commerceUser===!0||typeof r.category=="string"&&r.category.length>0||typeof r.sellerLevel=="number"&&r.sellerLevel>0||r.starInfo&&typeof r.starInfo=="object")||e.ttSeller===!0)return!0;if(e.bioLink&&typeof e.bioLink=="object"){const d=String(e.bioLink.link||"");if(/tiktok\.com\/.*\/shop|\/shop\/|tiktok\.com\/@[^/]+\/shop/i.test(d))return!0}return!1}let p={backgroundPlay:!1,autoPiP:!1,volumeNormalizer:!1,playbackSpeed:1};const M=(N=Object.getOwnPropertyDescriptor(Document.prototype,"hidden"))==null?void 0:N.get,F=(G=Object.getOwnPropertyDescriptor(Document.prototype,"visibilityState"))==null?void 0:G.get;function _(){return M?!!M.call(document):!1}const re=window.requestAnimationFrame.bind(window),oe=window.cancelAnimationFrame.bind(window);let D=!1;function ne(){D||(D=!0,window.requestAnimationFrame=e=>_()?window.setTimeout(()=>e(performance.now()),16):re(e),window.cancelAnimationFrame=e=>{_()?window.clearTimeout(e):oe(e)})}ne(),window.addEventListener("__download_settings__",e=>{const r=e.detail;r&&typeof r=="object"&&(p={...p,...r},K(),C(),A())});try{Object.defineProperty(document,"hidden",{configurable:!0,get(){return p.backgroundPlay?!1:_()}}),Object.defineProperty(document,"visibilityState",{configurable:!0,get(){return p.backgroundPlay?"visible":F?F.call(document):"visible"}})}catch{}let x=!1;function ie(){return p.autoPiP&&(_()||!document.hasFocus())}async function E(e){if(!ie()||x)return;const r=j();if(!(!r||document.pictureInPictureElement===r)){x=!0;try{T(r),await r.requestPictureInPicture()}catch{B()}finally{x=!1}}}function A(e){setTimeout(()=>E(),250),setTimeout(()=>E(),700),setTimeout(()=>E(),1400),setTimeout(()=>E(),2400)}async function R(){if(document.pictureInPictureElement)try{await document.exitPictureInPicture()}catch{}}const U=e=>{e.isTrusted&&(p.autoPiP&&(e.type==="visibilitychange"?_()?A():R():e.type==="blur"?setTimeout(()=>{document.hasFocus()||A()},150):e.type==="focus"&&R()),p.backgroundPlay&&e.stopImmediatePropagation())};for(const e of["visibilitychange","pagehide","blur","focus"])window.addEventListener(e,U,!0),document.addEventListener(e,U,!0);function ce(){document.querySelectorAll("video").forEach(e=>{const r=p.playbackSpeed||1;if(Math.abs(e.playbackRate-r)>.01)try{e.playbackRate=r}catch{}})}const v=((W=window.AudioContext)==null?void 0:W.prototype)||((z=window.webkitAudioContext)==null?void 0:z.prototype),V=v==null?void 0:v.createMediaElementSource;if(v&&V){const e=new WeakSet;v.createMediaElementSource=function(r){const d=V.call(this,r);if(e.has(r))return d;e.add(r);try{const h=this,c=h.createDynamicsCompressor();c.threshold.value=-24,c.knee.value=30,c.ratio.value=12,c.attack.value=.003,c.release.value=.25;const g=h.createGain();g.gain.value=1.5;const s=d.connect;let a=!0;d.connect=function(f,y,k){return a&&(a=!1,p.volumeNormalizer)?(s.call(this,c),c.connect(g),g.connect(f,y,k),f):s.call(this,f,y,k)}}catch{}return d}}function C(){if("mediaSession"in navigator)try{navigator.mediaSession.setActionHandler("enterpictureinpicture",async()=>{if(!p.autoPiP)return;const e=j();if(e){T(e);try{await e.requestPictureInPicture()}catch{B()}}}),navigator.mediaSession.setActionHandler("nexttrack",()=>{ae(),setTimeout(O,100),A("media-nexttrack")}),navigator.mediaSession.setActionHandler("previoustrack",()=>{le(),setTimeout(O,100),A("media-previoustrack")})}catch{}}function T(e){e.removeAttribute("disablepictureinpicture"),e.disablePictureInPicture=!1,p.autoPiP?(e.setAttribute("autopictureinpicture","true"),e.autoPictureInPicture=!0):(e.removeAttribute("autopictureinpicture"),e.autoPictureInPicture=!1)}function se(){document.querySelectorAll("video").forEach(e=>{try{T(e),e.__downloadHookPipPlaying||(e.__downloadHookPipPlaying=!0,e.addEventListener("playing",()=>{const r=document.pictureInPictureElement;if(!(!p.autoPiP||!r||r===e))try{T(e),e.requestPictureInPicture().catch(()=>{})}catch{}}))}catch{}})}function O(){if(!p.autoPiP||!("mediaSession"in navigator))return;const e=j();if(e)try{document.pictureInPictureElement||(navigator.mediaSession.metadata=new MediaMetadata({title:"Download",artist:"Auto PiP Enabled",artwork:[]})),navigator.mediaSession.playbackState=e.paused?"paused":"playing"}catch{}}function B(){var e;try{(e=document.querySelector('[data-e2e="more-menu-popover_mini-player"]'))==null||e.click()}catch{}}function ae(){const e=document.querySelector('[data-e2e="arrow-right"], [data-e2e="arrow-down"], button[data-e2e="video-switch-next"]');if(e){e.click();return}(document.querySelector('[data-e2e="recommend-list-item-container"]')||document.getElementById("app")||document.documentElement).dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",code:"ArrowDown",keyCode:40,which:40,bubbles:!0,cancelable:!0,composed:!0,view:window})),setTimeout(()=>window.scrollBy({top:window.innerHeight,behavior:"smooth"}),150)}function le(){const e=document.querySelector('[data-e2e="arrow-left"], [data-e2e="arrow-up"], button[data-e2e="video-switch-prev"]');if(e){e.click();return}(document.querySelector('[data-e2e="recommend-list-item-container"]')||document.getElementById("app")||document.documentElement).dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",code:"ArrowUp",keyCode:38,which:38,bubbles:!0,cancelable:!0,composed:!0,view:window})),setTimeout(()=>window.scrollBy({top:-window.innerHeight,behavior:"smooth"}),150)}function j(){var d;const e=Array.from(document.querySelectorAll("video"));if(!e.length)return null;const r=window.innerHeight/2;return((d=e.map(h=>{const c=h.getBoundingClientRect(),g=Math.max(0,Math.min(c.bottom,window.innerHeight)-Math.max(c.top,0)),s=Math.max(0,Math.min(c.right,window.innerWidth)-Math.max(c.left,0)),a=g*s,f=Math.abs((c.top+c.bottom)/2-r),y=(h.paused?0:1e6)+(h.readyState>=2?1e5:0)+a-f;return{video:h,score:y}}).sort((h,c)=>c.score-h.score)[0])==null?void 0:d.video)||null}function K(){ce(),se(),O()}C(),setInterval(C,2e3),setInterval(K,1e3);try{const e=window.fetch;window.fetch=function(...r){var h;const p=e.apply(this,r);p.then(d=>{try{const c=typeof r[0]=="string"?r[0]:r[0]instanceof Request?r[0].url:((h=r[0])==null?void 0:h.url)||"";typeof c=="string"&&/tiktok\.com\/api\//.test(c)&&!/\/inbox\/|\/notice|\/check\b/i.test(c)&&d.clone().json().then(s=>{var Y,$,J,Q,X;let a=[];if(Array.isArray(s==null?void 0:s.itemList))a=s.itemList;else if(Array.isArray(s==null?void 0:s.items))a=s.items;else if(Array.isArray(s==null?void 0:s.aweme_list))a=s.aweme_list;else if(s&&typeof s=="object")for(const t of Object.keys(s)){const n=s[t];if(Array.isArray(n)&&n.length&&n[0]&&typeof n[0]=="object"){if((n[0].id||n[0].aweme_id)&&(n[0].author||n[0].video||n[0].music)){a=n;break}const wKey=n[0].item?"item":(n[0].aweme_info?"aweme_info":null);if(wKey&&n[0][wKey]&&(n[0][wKey].id||n[0][wKey].aweme_id)&&(n[0][wKey].author||n[0][wKey].video||n[0][wKey].music)){a=n.map(x=>x&&x[wKey]).filter(Boolean);break}}}if(!a.length)return;b("item_list response:",c.slice(0,120),"items=",a.length);const f=ee();if(f&&q!==f&&(q=f,P=null,b("profile owner changed →",f,"(reset shop flag)")),f&&P===null){let t=!1;for(const n of a)if(((Y=n==null?void 0:n.author)==null?void 0:Y.uniqueId)===f&&(t=!0,te(n.author))){P=!0;const m=n.author.commerceUserInfo,w=n.author.bioLink;b("profile owner",f,"detected as SHOP creator",{commerceUserInfo:m?Object.keys(m).slice(0,10):null,ttSeller:n.author.ttSeller,bioLink:w&&typeof w=="object"?w.link:null});break}P===null&&t&&(P=!1,b("profile owner",f,"detected as NON-shop creator"))}try{window.postMessage({type:"__DOWNLOAD_PROBE_URL__",url:c.slice(0,200)+" → items: "+a.length},"*")}catch{}const y=[],k=[],H=[];for(const t of a){if(!t)continue;const n=String(t.id||t.video_id||t.aweme_id||"");if(!n||!/^\d{6,}$/.test(n))continue;let m=!1;if(Array.isArray(t.anchors))for(const i of t.anchors){if(!i||i.type!==33)continue;const u=String(i.schema||i.action_url||""),o=i.extra||{},S=/\/shop\//.test(u)||!!o.product_id||!!o.shop_id,L=typeof i.keyword=="string"?i.keyword:"",fe=/capcut|edit like|editing made|template|effect/i.test(L);if(S||L&&!fe){m=!0;break}if(!L&&!u&&!Object.keys(o).length){m=!0;break}}if(!m&&Array.isArray(t.anchors_extras)){for(const i of t.anchors_extras)if(i&&(i.type===33||i.anchor_type===33)){m=!0;break}}if(!m&&Array.isArray(t.contents)){for(const i of t.contents)if(i){if(Array.isArray(i.anchors)){for(const u of i.anchors)if(u&&u.type===33){m=!0;break}}if(m)break}}let w=!1;const l=t.commerceProductInfo||t.commerce_product_info;if(l&&typeof l=="object"){const i=l.products||l.product_list;if(Array.isArray(i)&&i.length>0){const u=i[0];u&&(u.product_id||u.title)&&(w=!0)}else(l.product_id||l.title)&&(w=!0)}let I=!1,Z=!1;!m&&!w&&(t.isECVideo===1||t.isECVideo===!0)&&(Array.isArray(t.anchors)&&t.anchors.some(u=>u&&u.type===54)?P===!0&&(I=!0,Z=!0):I=!0);const ue=m||w||I;if(H.length<5){const i=Array.isArray(t.anchors)?t.anchors.map(o=>({type:o==null?void 0:o.type,keyword:typeof(o==null?void 0:o.keyword)=="string"?o.keyword.slice(0,40):o==null?void 0:o.keyword,extra_keys:o!=null&&o.extra&&typeof o.extra=="object"?Object.keys(o.extra).slice(0,10):null})):null,u=l&&typeof l=="object"?{keys:Object.keys(l).slice(0,10),productsLen:Array.isArray(l.products)?l.products.length:null,product0_id:(J=($=l.products)==null?void 0:$[0])==null?void 0:J.product_id,product0_title:typeof((X=(Q=l.products)==null?void 0:Q[0])==null?void 0:X.title)=="string"?l.products[0].title.slice(0,40):null,direct_product_id:l.product_id,direct_title:typeof l.title=="string"?l.title.slice(0,40):null}:null;H.push({id:n,hasShopAnchor:m,hasRealCommerceProduct:w,relaxedByProfileShop:Z,anchorsDump:i,AnchorTypes:t.AnchorTypes,isECVideo:t.isECVideo,cpiDump:u,anchors_extras:Array.isArray(t.anchors_extras)?t.anchors_extras.map(o=>({type:o==null?void 0:o.type,anchor_type:o==null?void 0:o.anchor_type,keys:o?Object.keys(o).slice(0,8):null})):t.anchors_extras,contents_summary:Array.isArray(t.contents)?t.contents.map(o=>({desc:typeof(o==null?void 0:o.desc)=="string"?o.desc.slice(0,60):null,anchorTypes:Array.isArray(o==null?void 0:o.anchors)?o.anchors.map(S=>S==null?void 0:S.type):null})):null,desc:typeof t.desc=="string"?t.desc.slice(0,120):null,itemKeys:Object.keys(t).filter(o=>/commerce|product|anchor|shop|ec|tcm/i.test(o)),allKeys:Object.keys(t).slice(0,40)})}ue?y.push(n):!I&&(t.isECVideo===0||t.isECVideo===!1||t.isECVideo===void 0)&&!t.AnchorTypes&&(Array.isArray(t.anchors)&&t.anchors.some(u=>u&&u.type===54)||k.push(n))}const _ks=window.__downloadKnownShop||(window.__downloadKnownShop=new Set());for(const x of a){if(x&&x.author&&x.author.uniqueId&&te(x.author))_ks.add(x.author.uniqueId)}let _upg=0;for(const x of a){if(!x||!x.author||!x.author.uniqueId)continue;if(_ks.has(x.author.uniqueId)){const id=x.id||x.aweme_id;if(!id)continue;const ni=k.indexOf(id);if(ni>=0)k.splice(ni,1);if(!y.includes(id)){y.push(id);_upg++}}}b("[D7] knownShopCreators set:",_ks.size,"upgraded ids=",_upg),b("item_list classified: total=",a.length," shop=",y.length," nonShop=",k.length," unclassified=",a.length-y.length-k.length),window.postMessage({type:"__DOWNLOAD_PROFILE_POSTS__",shopIds:y,nonShopIds:k,total:a.length,sample:H},"*")}).catch(()=>{})}catch{}}).catch(()=>{});return p}}catch{}
 
-/* ===== [Download] Search-result PiP + player + download + speed =====
+/* ===== [Download] Search-result player + download + speed =====
  * TikTok normally renders search cards as <img> thumbnails and only creates a
  * <video> after the card is opened.  This control is attached to the card's
- * /video/ link, not just to an already-created <video>.  If no native preview
- * video is available, the content-script bridge loads the selected card's
- * stream into one private media element and PiP is requested from that element.
+ * /video/ link, not just to an already-created <video>.  The content-script
+ * bridge resolves the selected card's stream for the player window.
  * The adjacent player and download controls use the same selected card URL
  * existing TIKTOK_DOWNLOAD handler.  Playback speed is a tab-session override
  * so TikTok/React and the older rate synchronizer cannot reset it.
@@ -13,11 +12,15 @@
 (function(){
 if(window.__DOWNLOAD_SEARCH_PIP__)return;window.__DOWNLOAD_SEARCH_PIP__=!0;
 try{window.dispatchEvent(new CustomEvent("__download_settings__",{detail:{autoScroll:false,backgroundPlay:false,autoPiP:false,cleanVideoMode:false,unlockShopVideo:false,productViewer:true,volumeNormalizer:true,playbackSpeed:1}}))}catch{}
-const documentPipSupported=!!(window.documentPictureInPicture&&typeof window.documentPictureInPicture.requestWindow==="function");
-const pipSupported=documentPipSupported||!!document.pictureInPictureEnabled&&typeof HTMLVideoElement!=="undefined"&&typeof HTMLVideoElement.prototype.requestPictureInPicture==="function";
 
-const PIP_BUTTON_CLASS="__download_search_pip_btn",PLAYER_BUTTON_CLASS="__download_search_player_btn",DOWNLOAD_BUTTON_CLASS="__download_search_download_btn",SPEED_BUTTON_CLASS="__download_search_speed_btn",SPEED_MENU_CLASS="__download_search_speed_menu",PLAYER_OVERLAY_ID="__download_search_video_player",PLAYER_CONTROLS_CLASS="__download_player_controls",PLAYER_WINDOW_NAME="DownloadVideoPlayer",PLAYER_REQUEST_PARAM="__download_player",PLAYER_SPEED_PARAM="__download_speed",PLAYER_SPEED_MESSAGE="__DOWNLOAD_PLAYER_SPEED__",REQUEST_TYPE="__DOWNLOAD_SEARCH_PIP_MEDIA_REQUEST__",RESPONSE_TYPE="__DOWNLOAD_SEARCH_PIP_MEDIA_RESPONSE__",DOWNLOAD_REQUEST_TYPE="__DOWNLOAD_SEARCH_DOWNLOAD_REQUEST__",DOWNLOAD_RESPONSE_TYPE="__DOWNLOAD_SEARCH_DOWNLOAD_RESPONSE__";
-const busy=new WeakSet,downloadBusy=new WeakSet,streamCache=new Map,streamRequests=new Map,pendingRequests=new Map,pendingDownloads=new Map,queuedNodes=new Set,pipActivatedUrls=new Set,playerActivatedUrls=new Set,downloadActivatedUrls=new Set;
+const PLAYER_BUTTON_CLASS="__download_search_player_btn",DOWNLOAD_BUTTON_CLASS="__download_search_download_btn",SPEED_BUTTON_CLASS="__download_search_speed_btn",SPEED_MENU_CLASS="__download_search_speed_menu",PLAYER_OVERLAY_ID="__download_search_video_player",PLAYER_CONTROLS_CLASS="__download_player_controls",PLAYER_WINDOW_NAME="DownloadVideoPlayer",PLAYER_REQUEST_PARAM="__download_player",PLAYER_SPEED_PARAM="__download_speed",PLAYER_SPEED_MESSAGE="__DOWNLOAD_PLAYER_SPEED__",REQUEST_TYPE="__DOWNLOAD_SEARCH_PIP_MEDIA_REQUEST__",RESPONSE_TYPE="__DOWNLOAD_SEARCH_PIP_MEDIA_RESPONSE__",DOWNLOAD_REQUEST_TYPE="__DOWNLOAD_SEARCH_DOWNLOAD_REQUEST__",DOWNLOAD_RESPONSE_TYPE="__DOWNLOAD_SEARCH_DOWNLOAD_RESPONSE__";
+const downloadBusy=new WeakSet,streamCache=new Map,streamCacheAt=new Map,streamRequests=new Map,pendingRequests=new Map,pendingDownloads=new Map,queuedNodes=new Set,playerActivatedUrls=new Set,downloadActivatedUrls=new Set;
+/* The hover prefetch (below) and the buttons that open a player all ask the server for a stream, and the server answers about one
+ * request per second.  A click lands on top of a prefetch request now and then, so the click fails "sometimes".  A button press
+ * (or the "Open video player" button of the selected list, through the event) pauses the prefetch for a few seconds. */
+let hoverPrefetchPausedUntil=0;
+function pauseHoverPrefetch(ms){hoverPrefetchPausedUntil=Math.max(hoverPrefetchPausedUntil,Date.now()+ms)}
+window.addEventListener("__DOWNLOAD_PREFETCH_PAUSE__",()=>pauseHoverPrefetch(8000));
 /* The global volume module is appended after this player module.  Calling this
  * tiny bridge at media creation time also covers the closed-shadow hover
  * preview, which no document-wide selector can reach. */
@@ -26,7 +29,7 @@ try{const apply=window.__DOWNLOAD_APPLY_VOLUME_BALANCE__;if(typeof apply==="func
 }
 /* The volume balance measures a clip through video.captureStream(), which Chrome refuses for cross-origin media that
  * was not fetched in CORS mode ("Cannot capture from element with cross-origin data"). The extension's own videos
- * (hover preview, search PiP, player window) play the server-resolved stream, so they are requested with
+ * (hover preview, player window) play the server-resolved stream, so they are requested with
  * crossorigin=anonymous; background.js adds the matching Access-Control-Allow-Origin header. If the request is
  * refused anyway, the element is reloaded once without CORS: playback never breaks, only the measuring is lost. */
 function prepareCorsVideo(video){
@@ -47,29 +50,22 @@ try{video.load()}catch{}
 })
 }catch{}
 }
-let warmVideo=null,documentPipWindow=null,documentPipPlaybackSpeed=null,scanScheduled=!1,lastHref=location.href,requestNumber=0,wasSearchPage=!1,basePlaybackSpeed=1,syncingSearchSpeed=!1,playerRequestStarted=!1,playerPopup=null,playerPopupSpeed=null;
-/* "Luôn hiển thị trên cùng" (popup.html). Chrome gives extensions no way to pin an ordinary popup
- * window on top, so when this is on the player button opens the video in a Document Picture-in-Picture
- * window instead, which Chrome always keeps above other windows. The value is relayed by
- * tiktok-loader.js (ISOLATED world) at startup and on every change, so it is live without a reload. */
-let playerAlwaysOnTop=!1;
-window.addEventListener("__DOWNLOAD_PLAYER_ALWAYS_ON_TOP__",event=>{playerAlwaysOnTop=!!(event&&event.detail&&event.detail.enabled===!0)});
-/* "Menu chuột phải thư mục con" (popup.html).  When on, right-clicking the always-on-top (Document PiP) player or the
- * dedicated player window shows the subfolder menu (see "Player subfolder menu" below).  Relayed by tiktok-loader.js
- * like the option above; asked for once here in case the loader sent its first value before this script was running. */
+let scanScheduled=!1,lastHref=location.href,requestNumber=0,wasSearchPage=!1,basePlaybackSpeed=1,syncingSearchSpeed=!1,playerRequestStarted=!1,playerPopup=null,playerPopupSpeed=null;
+/* "Menu chuột phải thư mục con" (popup.html).  When on, right-clicking the dedicated player window shows the
+ * subfolder menu (see "Player subfolder menu" below).  Relayed by tiktok-loader.js
+ * (ISOLATED world); asked for once here in case the loader sent its first value before this script was running. */
 let subfolderContextMenu=!1;
 window.addEventListener("__DOWNLOAD_SUBFOLDER_CONTEXT_MENU__",event=>{subfolderContextMenu=!!(event&&event.detail&&event.detail.enabled===!0)});
 try{window.dispatchEvent(new CustomEvent("__DOWNLOAD_SUBFOLDER_CONTEXT_MENU_REQUEST__"))}catch{}
 /* ===== Player size / position memory =====
- * Remembers how big the user made each player and where they left it, for both
- * players: "win" = the dedicated popup window, "pip" = the always-on-top
- * Document PiP window.  Sizes are viewport (inner) sizes and are kept per video
+ * Remembers how big the user made the player and where they left it
+ * ("win" = the dedicated popup window).  Sizes are viewport (inner) sizes and are kept per video
  * shape (portrait / square / landscape): the next video of the same shape
  * reuses the user's size, a different shape (9:16 -> 16:9) is fitted again.
  * x/y is the window's screen position.  This MAIN-world hook cannot use
  * chrome.storage, so tiktok-loader.js (ISOLATED world) keeps everything in
  * chrome.storage.local (survives closing the browser) and relays it here with
- * CustomEvents, the same way it relays the always-on-top option above. */
+ * CustomEvents. */
 let playerBounds={},playerBoundsLoaded=!1,playerBoundsWaiters=[];
 window.addEventListener("__DOWNLOAD_PLAYER_BOUNDS__",event=>{
 try{const parsed=JSON.parse(event&&event.detail&&event.detail.json);if(parsed&&typeof parsed==="object")playerBounds=parsed}catch{}
@@ -91,7 +87,6 @@ function playerStartSize(mode,fallback){
 const size=savedPlayerSize(mode,savedPlayerBounds(mode).last)||fallback,scr=window.screen||{};
 return{w:Math.min(size.w,scr.availWidth||size.w),h:Math.min(size.h,scr.availHeight||size.h)}
 }
-function pipWindowOptions(){const size=playerStartSize("pip",{w:400,h:680});return{width:size.w,height:size.h}}
 function playerWindowFeatures(){
 const rec=savedPlayerBounds("win"),size=playerStartSize("win",{w:560,h:820});
 let features="popup=yes,width="+size.w+",height="+size.h+",resizable=yes,scrollbars=no";
@@ -119,7 +114,7 @@ window.dispatchEvent(new CustomEvent("__DOWNLOAD_PLAYER_BOUNDS_SAVE__",{detail:{
 }
 /* Resize a player window so its VIEWPORT becomes width x height.  resizeTo() is read as an outer size by
  * normal popups; if a window reads it differently the one-shot resizeBy() below corrects the difference.
- * Chrome may still clamp the result (e.g. Document PiP has a maximum size). */
+ * Chrome may still clamp the result. */
 function applyPlayerInnerSize(win,width,height){
 try{
 const tw=Math.round(width),th=Math.round(height);
@@ -162,7 +157,6 @@ try{win.addEventListener("pagehide",()=>{try{snapshot(!0)}catch{}stop()},{once:!
  * monitor that is gone gives the nearest one, never an off-screen window).  Same relay as the other hooks:
  *   here -> loader -> background :  __DOWNLOAD_PLAYER_PLACE__ { json: { id, mode, x, y, w, h, fill, cx, cy } }
  *       mode "win" = this dedicated player window (outer size w x h, fill = it filled the work area when it was left);
- *       mode "pip" = the always-on-top player: only the place is applied (cx / cy = where it is now, w x h = its size)
  *   background -> loader -> here :  __DOWNLOAD_PLAYER_PLACED__ { json: { id, ok } }
  * The dedicated window waits for the answer before it fits itself (a short timeout when nothing answers). */
 const PLAYER_PLACE_EVENT="__DOWNLOAD_PLAYER_PLACE__",PLAYER_PLACED_EVENT="__DOWNLOAD_PLAYER_PLACED__";
@@ -204,45 +198,6 @@ if(playerPlaceState===1)return!0;
 playerPlaceState=1;
 placeSavedPlayerWindow(video).catch(()=>{}).then(()=>{playerPlaceState=2;fitVideoPlayerWindow(video)});
 return!0
-}
-/* The always-on-top player: once its size is applied, put it where the user left it (the moveTo() above is held to the display
- * it opened on). */
-function schedulePipPlacement(pipWindow,rec){
-try{
-pipWindow.setTimeout(()=>{try{
-if(pipWindow.closed)return;
-const x=Math.round(rec.x),y=Math.round(rec.y);
-if(Math.abs(pipWindow.screenX-x)<=4&&Math.abs(pipWindow.screenY-y)<=4)return;
-sendPlayerPlacement({mode:"pip",x,y,w:Math.round(pipWindow.outerWidth),h:Math.round(pipWindow.outerHeight),cx:Math.round(pipWindow.screenX),cy:Math.round(pipWindow.screenY)},900)
-}catch{}},900)
-}catch{}
-}
-/* The always-on-top player is asked for with requestWindow(), which has no left / top: Chrome opens it in the bottom-right
- * corner of the opener's display.  fitDocumentPipWindow() only moves it once the video's metadata is known (+ 450 / 900 ms),
- * so it sat in that corner for a second or more.  requestPipWindow() moves it to the saved place as soon as the window exists -
- * before the stream is even fetched.  The later moves stay as a second chance (they skip a window that is already there). */
-function requestPipWindow(){
-const request=window.documentPictureInPicture.requestWindow(pipWindowOptions());
-request.then(placePipWindowEarly,()=>{});
-return request
-}
-function placePipWindowEarly(pipWindow){
-try{
-const rec=savedPlayerBounds("pip");
-if(!pipWindow||!Number.isFinite(rec.x)||!Number.isFinite(rec.y))return;
-const x=Math.round(rec.x),y=Math.round(rec.y);let tries=0;
-const attempt=()=>{
-try{
-/* fitDocumentPipWindow() has taken over once the video is known. */
-if(pipWindow.closed||pipWindow.__downloadPipPlaced||tries++>=6)return;
-if(Math.abs(pipWindow.screenX-x)<=4&&Math.abs(pipWindow.screenY-y)<=4)return;
-try{pipWindow.moveTo(x,y)}catch{}
-/* background.js finds the window by its size, which may not be listed yet in the first milliseconds: try again shortly. */
-sendPlayerPlacement({mode:"pip",x,y,w:Math.round(pipWindow.outerWidth),h:Math.round(pipWindow.outerHeight),cx:Math.round(pipWindow.screenX),cy:Math.round(pipWindow.screenY)},600).then(ok=>{try{if(!ok)pipWindow.setTimeout(attempt,150)}catch{}})
-}catch{}
-};
-attempt()
-}catch{}
 }
 /* ===== [/Download] Player window placement across displays ===== */
 /* ===== [Download] Player segment popup ("Chia đoạn") =====
@@ -573,7 +528,7 @@ if(!segmentContextAlive(ctx)){removeSegmentPanel(ctx);segmentContexts.delete(ctx
 syncSegmentPanel(ctx)
 }
 }
-/* ctx = { mode:"pip"|"win", view, host, getVideo() } for the player living in `view`; host = the element the popup goes
+/* ctx = { mode:"win", view, host, getVideo() } for the player living in `view`; host = the element the popup goes
  * into (it must cover the player window).  Called each time a player is built, so a rebuilt player gets its popup back. */
 function registerSegmentPanel(ctx){
 for(const old of Array.from(segmentContexts))if(old.view===ctx.view||!segmentContextAlive(old)){removeSegmentPanel(old);segmentContexts.delete(old)}
@@ -688,43 +643,18 @@ return
 }catch{}
 });
 /* ===== [/Download] Segment popup as its own window ===== */
-const SPEED_STORAGE_KEY="__download_search_playback_speed_v1",PIP_SPEED_STORAGE_KEY="__download_document_pip_speed_v1",SPEED_MIN=.5,SPEED_MAX=3;
+const SPEED_STORAGE_KEY="__download_search_playback_speed_v1",SPEED_MIN=.5,SPEED_MAX=3;
 let searchPlaybackSpeed=null;
-try{const saved=Number(sessionStorage.getItem(SPEED_STORAGE_KEY));Number.isFinite(saved)&&saved>=SPEED_MIN&&saved<=SPEED_MAX&&(searchPlaybackSpeed=saved)}catch{}
-try{const saved=Number(sessionStorage.getItem(PIP_SPEED_STORAGE_KEY));Number.isFinite(saved)&&saved>=.25&&saved<=3&&(documentPipPlaybackSpeed=saved)}catch{}
-
-/* The original Auto PiP hook reacts to any preview video that starts playing.
- * Guard its requestPictureInPicture() call while a search card has been put in
- * PiP manually.  A deliberate click on another Download PiP button is permitted. */
-(function(){
-if(window.__DOWNLOAD_SEARCH_PIP_LOCK_GUARD__||typeof HTMLVideoElement==="undefined")return;
-const request=HTMLVideoElement.prototype.requestPictureInPicture;if(typeof request!=="function")return;
-window.__DOWNLOAD_SEARCH_PIP_LOCK_GUARD__=!0;
-HTMLVideoElement.prototype.requestPictureInPicture=function(...args){
-const locked=window.__DOWNLOAD_SEARCH_PIP_LOCK__,allowed=window.__DOWNLOAD_SEARCH_PIP_ALLOW__;
-if(locked&&document.pictureInPictureElement!==locked)window.__DOWNLOAD_SEARCH_PIP_LOCK__=null;
-if(locked&&document.pictureInPictureElement===locked&&this!==locked&&this!==allowed)return Promise.reject(new DOMException("Download search PiP is locked to the selected video","NotAllowedError"));
-return request.apply(this,args)
-}
-})();
-function lockSearchPiP(video){
-if(!video)return;
-window.__DOWNLOAD_SEARCH_PIP_LOCK__=video;
-if(video.__downloadSearchPipLockBound)return;
-video.__downloadSearchPipLockBound=!0;
-video.addEventListener("leavepictureinpicture",()=>{if(window.__DOWNLOAD_SEARCH_PIP_LOCK__===video)window.__DOWNLOAD_SEARCH_PIP_LOCK__=null;broadcastPipClosed(video.__downloadSearchPipUrl)})
-}
-function unlockSearchPiP(video){if(!video||window.__DOWNLOAD_SEARCH_PIP_LOCK__===video)window.__DOWNLOAD_SEARCH_PIP_LOCK__=null}
-async function requestSelectedPiP(video,waitForReady){
-window.__DOWNLOAD_SEARCH_PIP_ALLOW__=video;
-try{return await enterPiP(video,waitForReady)}finally{if(window.__DOWNLOAD_SEARCH_PIP_ALLOW__===video)window.__DOWNLOAD_SEARCH_PIP_ALLOW__=null}
+/* The speed chosen on the card's speed button is kept in localStorage, so it survives closing Chrome.  The per-tab
+ * sessionStorage value (written by earlier versions, and still written below) is read as a fallback. */
+for(const storeName of["localStorage","sessionStorage"]){
+try{const raw=window[storeName].getItem(SPEED_STORAGE_KEY);if(raw===null)continue;const saved=Number(raw);if(Number.isFinite(saved)&&saved>=SPEED_MIN&&saved<=SPEED_MAX){searchPlaybackSpeed=saved;break}}catch{}
 }
 
 /* Search and Explore use the same card controls and dynamic-card observer. */
 function isSearchPage(){try{return/^\/(?:search|explore)(?:\/|$)/.test(location.pathname)}catch{return!1}}
 function isDedicatedPlayerWindow(){try{return new URL(location.href).searchParams.has(PLAYER_REQUEST_PARAM)}catch{return!1}}
-if(isDedicatedPlayerWindow())try{const style=document.createElement("style");style.id="__download_player_hide_search_actions";style.textContent="."+PIP_BUTTON_CLASS+",."+PLAYER_BUTTON_CLASS+",."+DOWNLOAD_BUTTON_CLASS+",."+SPEED_BUTTON_CLASS+",.__download_dl_btn{display:none!important}";(document.head||document.documentElement).appendChild(style)}catch{}
-function icon(){return'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="2"/><rect x="12.5" y="12" width="7.5" height="5.5" rx="1" fill="currentColor" stroke="none"/></svg>'}
+if(isDedicatedPlayerWindow())try{const style=document.createElement("style");style.id="__download_player_hide_search_actions";style.textContent="."+PLAYER_BUTTON_CLASS+",."+DOWNLOAD_BUTTON_CLASS+",."+SPEED_BUTTON_CLASS+",.__download_dl_btn{display:none!important}";(document.head||document.documentElement).appendChild(style)}catch{}
 function playerIcon(){return'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m10 9 5 3-5 3Z" fill="currentColor" stroke="none"/></svg>'}
 function downloadIcon(){const src=document.documentElement&&document.documentElement.dataset.downloadExtensionIcon;return src?'<img src="'+src+'" alt="" style="display:block!important;width:23px!important;height:23px!important;object-fit:contain!important">':'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'}
 
@@ -735,7 +665,7 @@ function hasCardSize(el){
 try{const r=el.getBoundingClientRect();return r.width>=76&&r.height>=76&&r.width<=720&&r.height<=1100}catch{return!1}
 }
 function isThumbnailLink(link){return!!(link&&hasCardSize(link)&&(link.querySelector("img,video,picture,canvas")||link.querySelector("[style*='background']")))}
-function buttonLabel(btn){return btn&&btn.dataset.downloadAction==="player"?"Mở video trên cửa sổ riêng":btn&&btn.dataset.downloadAction==="download"?"Tải xuống":btn&&btn.dataset.downloadAction==="speed"?"Playback speed":"Trình phát nổi"}
+function buttonLabel(btn){return btn&&btn.dataset.downloadAction==="player"?"Mở video trên cửa sổ riêng":btn&&btn.dataset.downloadAction==="download"?"Tải xuống":"Playback speed"}
 function setButtonState(btn,state,message){
 if(!btn||!btn.isConnected)return;
 btn.dataset.downloadPipState=state||"";
@@ -743,8 +673,8 @@ btn.title=message||buttonLabel(btn);
 btn.setAttribute("aria-label",btn.title);
 btn.style.background=state==="loading"?"rgba(8,145,178,.9)":state==="active"?"#2adc00":state==="error"?"rgba(220,38,38,.9)":"rgba(0,0,0,.62)";
 }
-function actionState(action){return action==="player"?{urls:playerActivatedUrls,message:"Đã xem"}:action==="download"?{urls:downloadActivatedUrls,message:"Đã tải"}:{urls:pipActivatedUrls,message:"Đã xem"}}
-function flash(btn,message){setButtonState(btn,"error",message||buttonLabel(btn)+" is unavailable");setTimeout(()=>{let url="";try{url=typeof btn.__downloadGetUrl==="function"&&btn.__downloadGetUrl()||""}catch{}const action=btn&&btn.dataset.downloadAction,state=actionState(action);if((action==="pip"||action==="player"||action==="download")&&url&&state.urls.has(url))setButtonState(btn,"active",state.message);else setButtonState(btn,"",buttonLabel(btn))},1400)}
+function actionState(action){return action==="player"?{urls:playerActivatedUrls,message:"Đã xem"}:{urls:downloadActivatedUrls,message:"Đã tải"}}
+function flash(btn,message){setButtonState(btn,"error",message||buttonLabel(btn)+" is unavailable");setTimeout(()=>{let url="";try{url=typeof btn.__downloadGetUrl==="function"&&btn.__downloadGetUrl()||""}catch{}const action=btn&&btn.dataset.downloadAction,state=actionState(action);if((action==="player"||action==="download")&&url&&state.urls.has(url))setButtonState(btn,"active",state.message);else setButtonState(btn,"",buttonLabel(btn))},1400)}
 function markCardActionActive(btn,url,activatedUrls,message){if(url)activatedUrls.add(url);setButtonState(btn,"active",message)}
 function restoreCardActionState(btn,url,activatedUrls,message){if(!btn)return;if(url&&activatedUrls.has(url))setButtonState(btn,"active",message);else if(btn.dataset.downloadPipState==="active")setButtonState(btn,"",buttonLabel(btn))}
 /* ===== [Download] Multi-select panel bridge =====
@@ -769,12 +699,11 @@ if(btnUrl===url)setButtonState(btn,"active","Đã tải")
 /* ===== [Download] Player select button =====
  * A checkbox identical to the one multi-select.js puts on every search card
  * (top-left, purple/cyan gradient when ticked), added to the video being
- * played in the dedicated player window and in the always-on-top (Document
- * PiP) player.  It ticks / unticks that video in the "Video đã chọn" list.
+ * played in the dedicated player window.  It ticks / unticks that video in the
+ * "Video đã chọn" list.
  * The selection lives in multi-select.js (ISOLATED world, search tab), so:
- *  - Document PiP player and in-page player (same tab as the cards): the same
- *    CustomEvent pattern as the PiP bridge above (toggle / query go to
- *    multi-select.js, its state events come back).
+ *  - in-page player (same tab as the cards): CustomEvent pattern (toggle /
+ *    query go to multi-select.js, its state events come back).
  *  - dedicated popup window (a separate page): postMessage to window.opener
  *    (the search tab that opened it, the same link the speed sync uses).  The
  *    opener relays to multi-select.js and posts every state change back. */
@@ -873,7 +802,7 @@ if(message.type===PLAYER_SELECT_TOGGLE_MESSAGE){const meta=selectMeta(message.th
 });
 /* ===== [/Download] Player select button ===== */
 /* ===== [Download] Player title bar + "show nothing" =====
- * Next to the select button every player (Document PiP and the dedicated window) shows "<position>/<total> <title>" of
+ * Next to the select button the player (the dedicated window) shows "<position>/<total> <title>" of
  * the video it plays: position / total = place of that video in the "Video đã chọn" list and size of the list (a video
  * that is not in the list shows only its title).  The list lives in multi-select.js (ISOLATED world, search tab), which
  * sends it - urls and titles in row order - with every change:  CustomEvent for the search tab, postMessage through
@@ -896,7 +825,7 @@ index.style.cssText="flex:none!important;color:#67e8f9!important;font-weight:700
 title.style.cssText="flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important";
 bar.append(index,title);bar.__downloadIndex=index;bar.__downloadTitle=title;return bar
 }
-/* The bar lives in the same container as the select button of `entry` (the player overlay / the PiP host). */
+/* The bar lives in the same container as the select button of `entry` (the player overlay). */
 function paintPlayerTitleBar(entry,target){
 const parent=entry.button.parentElement;if(!parent)return;
 let bar=entry.bar;
@@ -926,16 +855,14 @@ ctx.winSent=""
 function blankPlayerVideo(video){
 try{video.pause()}catch{}
 try{video.removeAttribute("src");video.removeAttribute("poster");video.load()}catch{}
-video.__downloadPlayerSource="";video.__downloadPlayerMeta=null;video.__downloadSearchPipUrl="";
+video.__downloadPlayerSource="";video.__downloadPlayerMeta=null;
 closeSegmentWindowFor(video);refreshPlayerSelectButtons()
 }
-/* Every player of this document that shows `url` (the PiP player in the search tab, the video of the player window). */
+/* The player of this document that shows `url` (the video of the player window). */
 function clearPlayersShowing(url){
-for(const kind of["pip","popup"]){
-const ctx=findShortcutContext(kind);if(!ctx)continue;
+const ctx=findShortcutContext("popup");if(!ctx)return;
 let video=null,shown="";try{video=ctx.video();shown=ctx.url()}catch{}
 if(video&&shown===url)blankPlayerVideo(video)
-}
 }
 window.addEventListener(LIST_INFO_EVENT,event=>{
 /* The player window has no list of its own to trust: it gets the list from the tab that opened it (message below). */
@@ -951,15 +878,13 @@ for(const popup of Array.from(selectSubscribers)){
 try{if(!popup||popup.closed){selectSubscribers.delete(popup);continue}popup.postMessage({channel:"download",type:PLAYER_CLEAR_MESSAGE,url},location.origin)}catch{selectSubscribers.delete(popup)}
 }
 });
-/* A video was handed to the editor app and left the list (multi-select.js): a player that still shows it goes on with the next video of the list, loaded but paused.  The Document PiP player is handled here, a player window gets the same message through the tab that opened it. */
+/* A video was handed to the editor app and left the list (multi-select.js): a player that still shows it goes on with the next video of the list, loaded but paused.  A player window gets this message through the tab that opened it. */
 const PLAYER_ADVANCE_EVENT="__DOWNLOAD_MULTISELECT_PLAYER_ADVANCE__",PLAYER_ADVANCE_MESSAGE="__DOWNLOAD_PLAYER_ADVANCE__";
 function advancePlayersShowing(url,nextUrl){
-for(const kind of["pip","popup"]){
-const ctx=findShortcutContext(kind);if(!ctx)continue;
+const ctx=findShortcutContext("popup");if(!ctx)return;
 let shown="";try{shown=ctx.url()}catch{}
-if(shown!==url)continue;
-if(kind==="pip")openPiPForUrl(nextUrl,()=>{},!0);else openVideoPlayerStream(nextUrl,!0)
-}
+if(shown!==url)return;
+openVideoPlayerStream(nextUrl,!0)
 }
 window.addEventListener(PLAYER_ADVANCE_EVENT,event=>{
 if(isDedicatedPlayerWindow())return;
@@ -970,11 +895,10 @@ for(const popup of Array.from(selectSubscribers)){
 try{if(!popup||popup.closed){selectSubscribers.delete(popup);continue}popup.postMessage({channel:"download",type:PLAYER_ADVANCE_MESSAGE,url,nextUrl},location.origin)}catch{selectSubscribers.delete(popup)}
 }
 });
-/* The last video left the list (multi-select.js sends this after the player has said "Danh sách trống."): close every preview window of this tab - the Document PiP player and the player windows opened from here. */
+/* The last video left the list (multi-select.js sends this after the player has said "Danh sách trống."): close every preview window of this tab - the player windows opened from here. */
 const PLAYER_CLOSE_EVENT="__DOWNLOAD_MULTISELECT_PLAYER_CLOSE__";
 window.addEventListener(PLAYER_CLOSE_EVENT,()=>{
 if(isDedicatedPlayerWindow())return;
-const pip=activeDocumentPipWindow();if(pip){try{pip.close()}catch{}}
 const popups=new Set(selectSubscribers);if(playerPopup)popups.add(playerPopup);
 for(const popup of popups){try{if(popup&&!popup.closed)popup.close()}catch{}}
 });
@@ -990,7 +914,7 @@ if(typeof message.url==="string")clearPlayersShowing(message.url)
 });
 /* ===== [/Download] Player title bar + "show nothing" ===== */
 /* ===== [Download] Player subfolder menu =====
- * Right-clicking the always-on-top (Document PiP) player or the dedicated "open video in a new window" player shows the
+ * Right-clicking the dedicated "open video in a new window" player shows the
  * same subfolder menu multi-select.js shows on a search card (popup.html -> "Menu chuột phải thư mục con").  The menu is
  * drawn here, inside the player's own window; the folder list and the selection live in multi-select.js (ISOLATED world,
  * search tab), so it is reached like the select button above: CustomEvents for players in the search tab, postMessage
@@ -1141,7 +1065,7 @@ root.appendChild(menu);doc.__downloadCloseSubfolderMenu=close;
 view.addEventListener("pointerdown",onDown,!0);view.addEventListener("keydown",onKey,!0);view.addEventListener("blur",close);view.addEventListener("resize",close);
 if(withFolders||hasEditorAction){if(withFolders)setHint("Đang tải…");requestSubfolder(id=>entry.bridge.menuQuery(id,target.url),render)}else place()
 }
-/* Called once for each player container (Document PiP host, dedicated-window overlay).  The video being played and the
+/* Called once for each player container (dedicated-window overlay).  The video being played and the
  * bridge to the selection owner come from the select button the container already holds. */
 function bindPlayerSubfolderMenu(root){
 root.addEventListener("contextmenu",event=>{
@@ -1161,10 +1085,10 @@ openPlayerSubfolderMenu(doc,root,entry,event.clientX,event.clientY)
 /* ===== [/Download] Player subfolder menu ===== */
 function makeButton(action){
 const btn=document.createElement("button");
-const isPlayer=action==="player",isDownload=action==="download",isSpeed=action==="speed",label=isPlayer?"Mở video trên cửa sổ riêng":isDownload?"Tải xuống":isSpeed?"Playback speed":"Trình phát nổi",position=isPlayer?"top:46px!important;":isDownload?"top:84px!important;":isSpeed?"top:122px!important;":"top:8px!important;";
-btn.type="button";btn.className=isPlayer?PLAYER_BUTTON_CLASS:isDownload?DOWNLOAD_BUTTON_CLASS:isSpeed?SPEED_BUTTON_CLASS:PIP_BUTTON_CLASS;btn.dataset.downloadAction=action;btn.title=label;btn.setAttribute("aria-label",label);
+const isPlayer=action==="player",isDownload=action==="download",label=isPlayer?"Mở video trên cửa sổ riêng":isDownload?"Tải xuống":"Playback speed",position=isPlayer?"top:8px!important;":isDownload?"top:46px!important;":"top:84px!important;";
+btn.type="button";btn.className=isPlayer?PLAYER_BUTTON_CLASS:isDownload?DOWNLOAD_BUTTON_CLASS:SPEED_BUTTON_CLASS;btn.dataset.downloadAction=action;btn.title=label;btn.setAttribute("aria-label",label);
 btn.style.cssText="position:absolute!important;"+position+"right:8px!important;width:32px!important;height:32px!important;padding:0!important;border:1px solid rgba(255,255,255,.42)!important;border-radius:50%!important;background:rgba(0,0,0,.62)!important;color:#fff!important;display:flex!important;align-items:center!important;justify-content:center!important;cursor:pointer!important;z-index:2147483645!important;box-shadow:0 2px 10px rgba(0,0,0,.42)!important;transition:transform .15s ease,background .15s ease!important;pointer-events:auto!important";
-btn.innerHTML=isPlayer?playerIcon():isDownload?downloadIcon():isSpeed?'<span style="font:700 10px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif">1×</span>':icon();
+btn.innerHTML=isPlayer?playerIcon():isDownload?downloadIcon():'<span style="font:700 10px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif">1×</span>';
 btn.addEventListener("mouseenter",()=>{if(!btn.dataset.downloadPipState)btn.style.transform="scale(1.08)"});
 btn.addEventListener("mouseleave",()=>{btn.style.transform="scale(1)"});
 return btn
@@ -1173,13 +1097,13 @@ function stopCardEvent(event){event.preventDefault();event.stopPropagation();eve
 /* ===== [Download] Player shortcuts =====
  * Keyboard shortcuts for looking through the "Video đã chọn" list fast (the "Phím tắt" button of that panel lists them):
  * T next video, R previous video, C tick/untick the video for download, F / G faster / slower, M mute, <- -> seek 5 s.
- * (Space = play/pause is already handled by each player's own keydown handler.)  They work in the always-on-top (Document
- * PiP) player and in the dedicated player window while that window has the focus; the same keys pressed in the search tab
+ * (Space = play/pause is already handled by the player's own keydown handler.)  They work in the dedicated player
+ * window while that window has the focus; the same keys pressed in the search tab
  * are handled by multi-select.js, which forwards the playback ones here (PLAYER_CONTROL_*).  Playback keys are applied
  * right here.  List keys (T R C) need the list, which lives in multi-select.js (ISOLATED world, search tab), so they go
  * there like the select button does (CustomEvent / window.opener) and the answer comes back: a short toast, plus the video
  * to load when this is the dedicated window.  Never while typing in a text field. */
-const PLAYER_SHORTCUT_EVENT="__DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT__",PLAYER_SHORTCUT_RESULT_EVENT="__DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT_RESULT__",PLAYER_CONTROL_EVENT="__DOWNLOAD_PLAYER_CONTROL__",PLAYER_SHORTCUT_MESSAGE="__DOWNLOAD_PLAYER_SHORTCUT__",PLAYER_SHORTCUT_RESULT_MESSAGE="__DOWNLOAD_PLAYER_SHORTCUT_RESULT__",PLAYER_CONTROL_MESSAGE="__DOWNLOAD_PLAYER_CONTROL__",PLAYER_SHORTCUT_TOAST_ID="__download_player_shortcut_toast";
+const PLAYER_SHORTCUT_EVENT="__DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT__",PLAYER_SHORTCUT_RESULT_EVENT="__DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT_RESULT__",PLAYER_SHORTCUT_MESSAGE="__DOWNLOAD_PLAYER_SHORTCUT__",PLAYER_SHORTCUT_RESULT_MESSAGE="__DOWNLOAD_PLAYER_SHORTCUT_RESULT__",PLAYER_CONTROL_MESSAGE="__DOWNLOAD_PLAYER_CONTROL__",PLAYER_SHORTCUT_TOAST_ID="__download_player_shortcut_toast";
 const SHORTCUT_BY_CODE={KeyT:"next",KeyR:"prev",KeyC:"pick",KeyF:"faster",KeyG:"slower",KeyM:"mute",ArrowLeft:"seekBack",ArrowRight:"seekFwd"};
 const SHORTCUT_LIST_ACTIONS=new Set(["next","prev","pick","remove"]),SHORTCUT_PLAYBACK_ACTIONS=new Set(["playpause","faster","slower","mute","seekBack","seekFwd"]),SHORTCUT_REPEAT_ACTIONS=new Set(["faster","slower","seekBack","seekFwd"]);
 const shortcutContexts=new Set,shortcutRoutes=new Map;let shortcutRequestNumber=0;
@@ -1197,7 +1121,7 @@ return target.tagName==="TEXTAREA"||target.tagName==="SELECT"||!!target.isConten
 }
 function readShortcutResult(detail){
 if(!detail)return null;
-return{requestId:typeof detail.requestId==="string"?detail.requestId.slice(0,128):"",kind:detail.kind==="popup"?"popup":"pip",ok:detail.ok===!0,text:typeof detail.text==="string"?detail.text.slice(0,300):"",loadUrl:typeof detail.loadUrl==="string"?videoUrl(detail.loadUrl):""}
+return{requestId:typeof detail.requestId==="string"?detail.requestId.slice(0,128):"",kind:"popup",ok:detail.ok===!0,text:typeof detail.text==="string"?detail.text.slice(0,300):"",loadUrl:typeof detail.loadUrl==="string"?videoUrl(detail.loadUrl):""}
 }
 function showPlayerShortcutToast(doc,text,ok){
 try{
@@ -1229,7 +1153,7 @@ function requestListShortcut(ctx,action,url){
 const requestId="download-shortcut-"+Date.now().toString(36)+"-"+(++shortcutRequestNumber)+"-"+Math.random().toString(36).slice(2,8);
 if(!ctx.bridge.send(requestId,action,url,ctx.kind))showPlayerShortcutToast(ctx.view.document,"Không tìm thấy tab tìm kiếm.",!1)
 }
-/* ctx = { kind:"pip"|"popup", bridge, video(), url(), setSpeed(value) } for the player living in `view`. */
+/* ctx = { kind:"popup", bridge, video(), url(), setSpeed(value) } for the player living in `view`. */
 function bindPlayerShortcuts(view,ctx){
 ctx.view=view;
 for(const old of Array.from(shortcutContexts))if(old.view===view||!shortcutContextAlive(old))shortcutContexts.delete(old);
@@ -1252,22 +1176,12 @@ requestListShortcut(current,action,url);return
 showPlayerShortcutToast(view.document,applyPlayerAction(current,action),!0)
 },!0)
 }
-/* Search tab: the answer to a list key.  A request that came from a player window goes back to that window, any other is
- * for the Document PiP player. */
+/* Search tab: the answer to a list key.  A request that came from a player window goes back to that window. */
 window.addEventListener(PLAYER_SHORTCUT_RESULT_EVENT,event=>{
 const data=readShortcutResult(event&&event.detail);if(!data)return;
 const popup=data.requestId?shortcutRoutes.get(data.requestId):null;
 if(data.requestId)shortcutRoutes.delete(data.requestId);
 if(popup){try{if(!popup.closed)popup.postMessage(Object.assign({channel:"download",type:PLAYER_SHORTCUT_RESULT_MESSAGE},data),location.origin)}catch{}return}
-const ctx=data.kind==="pip"?findShortcutContext("pip"):null;
-if(ctx)showPlayerShortcutToast(ctx.view.document,data.text,data.ok)
-});
-/* Search tab: a playback key pressed in the tab itself, for the Document PiP player. */
-window.addEventListener(PLAYER_CONTROL_EVENT,event=>{
-const action=event&&event.detail&&typeof event.detail.action==="string"?event.detail.action:"";
-if(!SHORTCUT_PLAYBACK_ACTIONS.has(action))return;
-const ctx=findShortcutContext("pip");if(!ctx)return;
-showPlayerShortcutToast(ctx.view.document,applyPlayerAction(ctx,action),!0)
 });
 window.addEventListener("message",event=>{
 if(event.origin!==location.origin||!event.data||event.data.channel!=="download")return;
@@ -1320,21 +1234,9 @@ btn.title=label;btn.setAttribute("aria-label",label);btn.innerHTML='<span style=
 }
 function forceSearchSpeed(video){
 if(!video||!isSearchPage()||video.__downloadSearchSpeedApplying)return;
-if(isDocumentPipVideo(video)&&documentPipPlaybackSpeed!==null){
-if(Math.abs(video.playbackRate-documentPipPlaybackSpeed)<.01)return;
-try{video.__downloadSearchSpeedApplying=!0;video.playbackRate=documentPipPlaybackSpeed}catch{}finally{video.__downloadSearchSpeedApplying=!1}return
-}
 if(searchPlaybackSpeed===null)return;
 if(Math.abs(video.playbackRate-searchPlaybackSpeed)<.01)return;
 try{video.__downloadSearchSpeedApplying=!0;video.playbackRate=searchPlaybackSpeed}catch{}finally{video.__downloadSearchSpeedApplying=!1}
-}
-function isDocumentPipVideo(video){
-const pipWindow=activeDocumentPipWindow();try{return!!(video&&pipWindow&&pipWindow.document.querySelector("#"+DOCUMENT_PIP_HOST_ID+" video")===video)}catch{return!1}
-}
-function setDocumentPipSpeed(video,speed){
-const value=Math.max(.25,Math.min(3,Number(speed)||1));documentPipPlaybackSpeed=value;
-try{sessionStorage.setItem(PIP_SPEED_STORAGE_KEY,String(value))}catch{}
-try{video.__downloadSearchSpeedApplying=!0;video.playbackRate=value}catch{}finally{try{video.__downloadSearchSpeedApplying=!1}catch{}}
 }
 function bindSearchSpeed(video){
 if(!video||video.__downloadSearchSpeedBound)return;
@@ -1351,10 +1253,6 @@ const scope=root&&typeof root.querySelectorAll==="function"?root:document;
 scope.querySelectorAll("video").forEach(bindSearchSpeed);
 /* The hover preview video lives in a shadow root, so the query above misses it too. */
 try{if(hoverState&&hoverState.video){bindSearchSpeed(hoverState.video);forceSearchSpeed(hoverState.video)}}catch{}
-/* The Document PiP video lives in a different document, so it is not part of
- * document.querySelectorAll("video") above.  Apply the same tab speed to it. */
-const pipWindow=activeDocumentPipWindow();
-try{const pipVideo=pipWindow&&pipWindow.document.querySelector("#"+DOCUMENT_PIP_HOST_ID+" video");if(pipVideo){bindSearchSpeed(pipVideo);setDocumentPipSpeed(pipVideo,searchPlaybackSpeed)}}catch{}
 }
 function syncSearchSpeed(){
 if(searchPlaybackSpeed===null||!isSearchPage())return;
@@ -1364,6 +1262,7 @@ applySearchSpeed()
 function closeSpeedMenus(){document.querySelectorAll("."+SPEED_MENU_CLASS).forEach(menu=>{menu.__downloadClose&&menu.__downloadClose();menu.remove()})}
 function chooseSpeed(speed,keepMenuOpen){
 searchPlaybackSpeed=speed;
+try{localStorage.setItem(SPEED_STORAGE_KEY,String(speed))}catch{}
 try{sessionStorage.setItem(SPEED_STORAGE_KEY,String(speed))}catch{}
 if(isDedicatedPlayerWindow())try{window.opener&&window.opener.postMessage({channel:"download",type:PLAYER_SPEED_MESSAGE,speed},location.origin)}catch{}
 document.querySelectorAll("."+SPEED_BUTTON_CLASS).forEach(renderSpeedButton);
@@ -1413,19 +1312,35 @@ let host=video.parentElement,hops=0;
 while(host&&hops++<8){if(hasCardSize(host))return host;host=host.parentElement}
 return null
 }
+/* TikTok's card link is now a display:inline <a> holding only block / absolutely positioned children.  position:relative on
+ * it makes its zero-size inline box the containing block of TikTok's absolutely positioned cover <img> (it collapses to
+ * 0x0: black thumbnail) and puts the right-anchored buttons outside the card.  When the nearest positioned ancestor
+ * already covers exactly the same box, leave the host alone: the controls resolve against that ancestor instead.
+ * Otherwise the host is made relative as before, but only if that does not shrink TikTok's own thumbnail (else undone). */
+function cardMediaArea(host){
+let best=0;
+host.querySelectorAll("img,video").forEach(el=>{if(el.closest('[class*="__download_"]'))return;const r=el.getBoundingClientRect();best=Math.max(best,r.width*r.height)});
+return best
+}
+function ensureCardAnchor(host){
+try{
+const cs=getComputedStyle(host);
+if(cs.position!=="static"||host.__downloadAnchorRejected)return;
+if(cs.display==="inline"){
+const op=host.offsetParent;
+if(op&&op!==document.body&&op!==document.documentElement&&getComputedStyle(op).position!=="static"){
+const a=host.getBoundingClientRect(),b=op.getBoundingClientRect();
+if(Math.abs(a.left-b.left)<=2&&Math.abs(a.top-b.top)<=2&&Math.abs(a.width-b.width)<=2&&Math.abs(a.height-b.height)<=2)return
+}
+}
+const before=cardMediaArea(host);
+host.style.setProperty("position","relative","important");
+if(cardMediaArea(host)<before*.9){host.style.removeProperty("position");host.__downloadAnchorRejected=!0}
+}catch{}
+}
 function attach(host,getVideo,getUrl){
 if(!host||!hasCardSize(host))return;
-try{if(getComputedStyle(host).position==="static")host.style.setProperty("position","relative","important")}catch{}
-let pipButton=host.querySelector("."+PIP_BUTTON_CLASS);
-if(pipSupported&&!pipButton){
-pipButton=makeButton("pip");
-for(const type of["pointerdown","mousedown","touchstart"])pipButton.addEventListener(type,stopCardEvent,!0);
-pipButton.addEventListener("click",event=>{stopCardEvent(event);openPiP(pipButton)},!0);
-pipButton.addEventListener("mouseenter",()=>prepare(pipButton));
-pipButton.addEventListener("focus",()=>prepare(pipButton));
-host.appendChild(pipButton)
-}
-if(pipButton){pipButton.__downloadGetVideo=getVideo;pipButton.__downloadGetUrl=getUrl}
+ensureCardAnchor(host);
 let playerButton=host.querySelector("."+PLAYER_BUTTON_CLASS);
 if(!playerButton){
 playerButton=makeButton("player");
@@ -1453,7 +1368,6 @@ host.appendChild(speedButton)
 }
 renderSpeedButton(speedButton)
 let cardUrl="";try{cardUrl=typeof getUrl==="function"&&getUrl()||""}catch{}
-restoreCardActionState(pipButton,cardUrl,pipActivatedUrls,"Đã xem");
 restoreCardActionState(playerButton,cardUrl,playerActivatedUrls,"Đã xem");
 restoreCardActionState(downloadButton,cardUrl,downloadActivatedUrls,"Đã tải")
 }
@@ -1489,351 +1403,22 @@ function scanAll(){queueScan(document)}
 
 function waitForMetadata(video,timeout=1500){
 if(video.readyState>=HTMLMediaElement.HAVE_METADATA)return Promise.resolve(!0);
-return new Promise(resolve=>{let done=!1;const finish=value=>{if(done)return;done=!0;video.removeEventListener("loadedmetadata",ready);video.removeEventListener("error",failed);resolve(value)},ready=()=>finish(!0),failed=()=>{if(video.__downloadRecovering)return;finish(!1)};video.addEventListener("loadedmetadata",ready,{once:!0});video.addEventListener("error",failed);setTimeout(()=>finish(video.readyState>=HTMLMediaElement.HAVE_METADATA),timeout)})
+return new Promise(resolve=>{let done=!1;const finish=value=>{if(done)return;done=!0;video.removeEventListener("loadedmetadata",ready);video.removeEventListener("error",failed);resolve(value)},ready=()=>finish(!0),failed=()=>finish(!1);video.addEventListener("loadedmetadata",ready,{once:!0});video.addEventListener("error",failed,{once:!0});setTimeout(()=>finish(video.readyState>=HTMLMediaElement.HAVE_METADATA),timeout)})
 }
-async function enterPiP(video,waitForReady){
-if(!video||!video.isConnected)return!1;
-try{
-T(video);
-if(document.pictureInPictureElement===video){await document.exitPictureInPicture();return!0}
-if(document.pictureInPictureElement)await document.exitPictureInPicture();
-if(video.readyState<HTMLMediaElement.HAVE_METADATA){try{video.play().catch(()=>{})}catch{}if(!waitForReady||!await waitForMetadata(video))return!1}
-try{await video.requestPictureInPicture();return!0}catch{
-try{await video.play()}catch{}
-try{await video.requestPictureInPicture();return!0}catch{return!1}
-}
-}catch{return!1}
-}
-
-/* Search cards use Document Picture-in-Picture when Chrome supports it.  This
- * window contains our own transparent controls, so Chrome's dark native PiP
- * hover overlay is never drawn over the video. */
-const DOCUMENT_PIP_HOST_ID="__download_document_pip_player";
-function activeDocumentPipWindow(){
-const candidate=documentPipWindow||(window.documentPictureInPicture&&window.documentPictureInPicture.window);
-try{return candidate&&!candidate.closed&&candidate.__downloadDocumentPip===!0?candidate:null}catch{return null}
-}
-function hideWarmVideo(video){
-if(!video)return;try{video.pause()}catch{}
-try{if(video.ownerDocument!==document||!video.isConnected)(document.body||document.documentElement).appendChild(video)}catch{}
-video.style.cssText="position:fixed!important;left:-10000px!important;top:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important"
-}
-function makeDocumentPipButton(doc,label,title){
-const button=doc.createElement("button");button.type="button";button.textContent=label;button.title=title;button.setAttribute("aria-label",title);
-button.style.cssText="width:32px;height:30px;padding:0;border:0;border-radius:7px;background:transparent;color:#fff;font:700 15px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;cursor:pointer;text-shadow:0 1px 3px #000";
-button.addEventListener("mouseenter",()=>button.style.background="rgba(255,255,255,.16)");button.addEventListener("mouseleave",()=>button.style.background="transparent");return button
-}
-function buildDocumentPipPlayer(pipWindow,video){
-if(video.__downloadPipHandlers){const _h=video.__downloadPipHandlers;video.removeEventListener("click",_h.togglePlay);video.removeEventListener("play",_h.updatePlay);video.removeEventListener("pause",_h.updatePlay);video.removeEventListener("volumechange",_h.updateMute);video.removeEventListener("ratechange",_h.updateSpeed);video.removeEventListener("durationchange",_h.updateTimeline);video.removeEventListener("loadedmetadata",_h.updateTimeline);video.removeEventListener("timeupdate",_h.updateTimeline);video.__downloadPipHandlers=null}
-const doc=pipWindow.document,host=doc.createElement("div"),controls=doc.createElement("div"),play=makeDocumentPipButton(doc,"▶","Play"),progress=doc.createElement("input"),time=doc.createElement("span"),mute=makeDocumentPipButton(doc,"🔊","Mute"),speed=doc.createElement("span"),speedPopup=doc.createElement("div"),speedSlider=doc.createElement("input"),close=makeDocumentPipButton(doc,"×","Close Picture-in-Picture");
-doc.title="Download";doc.head.replaceChildren();doc.body.replaceChildren();
-const style=doc.createElement("style");style.textContent="html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000}#"+DOCUMENT_PIP_HOST_ID+"{position:fixed;inset:0;background:#000;overflow:hidden}#"+DOCUMENT_PIP_HOST_ID+" video{display:block;width:100%;height:100%;background:#000;object-fit:contain}.download-pip-controls{position:absolute;left:8px;right:8px;bottom:8px;display:flex;align-items:center;gap:8px;min-height:32px;padding:0;background:transparent;opacity:0;pointer-events:none;transition:opacity .16s ease}.download-pip-controls.is-visible{opacity:1;pointer-events:auto}.download-pip-progress{flex:1;min-width:36px;margin:0;accent-color:#2fe4f8;cursor:pointer}.download-pip-time{min-width:64px;color:#fff;font:500 11px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;text-shadow:0 1px 3px #000;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.download-pip-speed{margin-left:auto;min-width:32px;padding:4px 6px;border-radius:6px;color:#fff;font:700 12px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;text-align:right;text-shadow:0 1px 3px #000;cursor:pointer;user-select:none}.download-pip-speed:hover,.download-pip-speed.is-open{background:rgba(255,255,255,.16)}.download-pip-speed-popup{position:absolute;right:8px;bottom:40px;display:none;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;background:rgba(20,20,24,.96);box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:auto}.download-pip-speed-popup.is-visible{display:flex}.download-pip-speed-popup input[type=range]{width:120px;accent-color:#2fe4f8;cursor:pointer}";doc.head.appendChild(style);
-style.textContent+=".download-pip-controls{flex-wrap:wrap;gap:4px 6px}";
-host.id=DOCUMENT_PIP_HOST_ID;controls.className="download-pip-controls";controls.setAttribute("aria-label","Picture-in-Picture controls");
-speed.className="download-pip-speed";speed.tabIndex=0;speed.setAttribute("role","button");speed.title="Playback speed (scroll to adjust)";speed.setAttribute("aria-label","Playback speed");
-speedSlider.type="range";speedSlider.min=".25";speedSlider.max="3";speedSlider.step=".1";speedSlider.title="Playback speed";speedSlider.setAttribute("aria-label","Playback speed");
-speedPopup.className="download-pip-speed-popup";speedPopup.appendChild(speedSlider);
-progress.type="range";progress.min="0";progress.max="0";progress.step=".01";progress.value="0";progress.className="download-pip-progress";progress.title="Seek";progress.setAttribute("aria-label","Seek");
-time.className="download-pip-time";
-controls.append(play,progress,time,mute,speed,close);
-const selectButton=makePlayerSelectButton(doc,()=>{const url=video.__downloadSearchPipUrl;if(!url)return null;const data=streamCache.get(url)||{};return{url,thumb:data.coverUrl,title:data.title}},localSelectBridge);
-host.append(video,controls,speedPopup,selectButton);doc.body.appendChild(host);applyGlobalVolumeBalance(video);
-bindPlayerSubfolderMenu(host);
-registerSegmentPanel({mode:"pip",view:pipWindow,host,getVideo:()=>host.querySelector("video")});
-video.controls=!1;video.playsInline=!0;video.style.cssText="display:block!important;width:100%!important;height:100%!important;background:#000!important;object-fit:contain!important;cursor:pointer!important";
-const updatePlay=()=>{play.textContent=video.paused?"▶":"❚❚";play.title=video.paused?"Play":"Pause";play.setAttribute("aria-label",play.title)},updateMute=()=>{mute.textContent=video.muted||video.volume===0?"🔇":"🔊";mute.title=video.muted?"Unmute":"Mute";mute.setAttribute("aria-label",mute.title)},updateSpeed=()=>{const current=Math.max(.25,Math.min(3,Number(video.playbackRate)||1));speed.textContent=formatSpeed(current);if(!speedSlider.matches(":active"))speedSlider.value=String(current)},updateTimeline=()=>{const duration=Number.isFinite(video.duration)?video.duration:0;progress.max=String(duration);if(!progress.matches(":active"))progress.value=String(Math.min(duration,video.currentTime||0));time.textContent=formatPlayerTime(video.currentTime)+" / "+formatPlayerTime(duration)};
-const togglePlay=()=>{video.paused?video.play().catch(()=>{}):video.pause()};play.addEventListener("click",togglePlay);video.addEventListener("click",togglePlay);mute.addEventListener("click",()=>{video.muted=!video.muted});close.addEventListener("click",()=>pipWindow.close());
-progress.addEventListener("input",()=>{const value=Number(progress.value);if(Number.isFinite(value))video.currentTime=value});
-for(const type of["pointerdown","mousedown","touchstart","click"])progress.addEventListener(type,event=>event.stopPropagation());
-/* Click the "2×" badge to open a small popup slider (max 3×); scroll the
- * badge itself, or the slider, to nudge speed by 0.1 per wheel notch. */
-const closeSpeedPopup=()=>{speedPopup.classList.remove("is-visible");speed.classList.remove("is-open")};
-const openSpeedPopup=()=>{speedSlider.value=String(Math.max(.25,Math.min(3,Number(video.playbackRate)||1)));speedPopup.classList.add("is-visible");speed.classList.add("is-open")};
-speed.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();speedPopup.classList.contains("is-visible")?closeSpeedPopup():openSpeedPopup()});
-speed.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();speedPopup.classList.contains("is-visible")?closeSpeedPopup():openSpeedPopup()}});
-bindWheelStep(speed,.1,.25,3,()=>Number(video.playbackRate)||1,value=>{setDocumentPipSpeed(video,value);updateSpeed()});
-for(const type of["pointerdown","mousedown","touchstart","click"])speedSlider.addEventListener(type,event=>event.stopPropagation());
-speedSlider.addEventListener("input",()=>{const value=Number(speedSlider.value);if(!Number.isFinite(value))return;setDocumentPipSpeed(video,value);updateSpeed()});
-bindWheelStep(speedSlider,.1,.25,3,()=>Number(speedSlider.value)||1,value=>{speedSlider.value=String(value);setDocumentPipSpeed(video,value);updateSpeed()});
-doc.addEventListener("pointerdown",event=>{if(!speedPopup.contains(event.target)&&event.target!==speed)closeSpeedPopup()},!0);
-video.addEventListener("play",updatePlay);video.addEventListener("pause",updatePlay);video.addEventListener("volumechange",updateMute);video.addEventListener("ratechange",updateSpeed);video.addEventListener("durationchange",updateTimeline);video.addEventListener("loadedmetadata",updateTimeline);video.addEventListener("timeupdate",updateTimeline);
-video.__downloadPipHandlers={togglePlay,updatePlay,updateMute,updateSpeed,updateTimeline};
-let hideTimer=0;const showControls=()=>{clearTimeout(hideTimer);controls.classList.add("is-visible")},hideControls=()=>{clearTimeout(hideTimer);hideTimer=setTimeout(()=>{if(!controls.matches(":focus-within")&&!speedPopup.classList.contains("is-visible"))controls.classList.remove("is-visible")},180)};
-host.addEventListener("pointermove",event=>{event.clientY>=pipWindow.innerHeight-68?showControls():hideControls()});host.addEventListener("pointerleave",hideControls);controls.addEventListener("pointerenter",showControls);controls.addEventListener("pointerleave",hideControls);
-doc.addEventListener("keydown",event=>{
-if(event.ctrlKey&&!event.altKey&&!event.metaKey&&(event.key==="ArrowRight"||event.key==="ArrowLeft")){
-event.preventDefault();event.stopPropagation();
-const current=Number(video.playbackRate)||documentPipPlaybackSpeed||searchPlaybackSpeed||1,next=wheelStepValue(current,.1,.25,3,event.key==="ArrowRight"?-1:1);
-setDocumentPipSpeed(video,next);return
-}
-if(event.code!=="Space"||event.ctrlKey||event.altKey||event.metaKey)return;
-const tag=event.target&&event.target.tagName;if(tag==="BUTTON"||tag==="INPUT")return;event.preventDefault();event.stopPropagation();togglePlay()
-});
-bindPlayerShortcuts(pipWindow,{kind:"pip",bridge:localShortcutBridge,video:()=>video,url:()=>video.__downloadSearchPipUrl||"",setSpeed:value=>setDocumentPipSpeed(video,value)});
-updatePlay();updateMute();updateSpeed();updateTimeline();return host
-}
-function handleDocumentPipClosed(pipWindow){
-let video=null;try{video=pipWindow.document.querySelector("video")}catch{}if(video===warmVideo)hideWarmVideo(video);if(documentPipWindow===pipWindow)documentPipWindow=null;
-broadcastPipClosed(video&&video.__downloadSearchPipUrl)
-}
-/* Tells the multi-select popup's "Đang xem" indicator (assets/multi-select.js,
- * ISOLATED world) that the PiP video for this URL is no longer showing —
- * covers every way it can close (native close button on the PiP window,
- * navigating it away, the user's own "leavepictureinpicture"), not just the
- * toggle-off click path that already replies through the request/response
- * bridge above. Harmless no-op there if this URL isn't the one it's tracking. */
-function broadcastPipClosed(url){
-if(!url)return;
-try{window.dispatchEvent(new CustomEvent("__DOWNLOAD_MULTISELECT_PIP_CLOSED__",{detail:{url}}))}catch{}
-}
-function pipWindowShape(pipWindow){
-try{const video=pipWindow.document.querySelector("video");return video&&video.videoWidth&&video.videoHeight?playerShape(video.videoWidth,video.videoHeight):null}catch{return null}
-}
-/* Size the PiP window for the video it just got.  Same shape as the previous video in this window ->
- * keep whatever size the user gave it.  New window or a different shape (9:16 <-> 16:9) -> the size
- * the user last gave that shape, else an automatic fit.  Position: best effort, Chrome may ignore moveTo(). */
-function fitDocumentPipWindow(pipWindow,video){
-try{
-if(!pipWindow||pipWindow.closed)return;
-const vw=video.videoWidth,vh=video.videoHeight;
-if(!vw||!vh)return;
-const shape=playerShape(vw,vh),previous=pipWindow.__downloadPipShape,fresh=!pipWindow.__downloadPipPlaced;
-pipWindow.__downloadPipShape=shape;pipWindow.__downloadPipPlaced=!0;
-trackPlayerBounds(pipWindow,"pip",()=>pipWindowShape(pipWindow));
-if(previous===shape)return;
-const scr=pipWindow.screen||window.screen||{},screenW=scr.availWidth||1280,screenH=scr.availHeight||800;
-let size=savedPlayerSize("pip",shape);
-if(!size){
-const baseArea=400*680;let w=Math.sqrt(baseArea*(vw/vh)),h=w*(vh/vw);
-const maxW=Math.min(screenW-40,720),maxH=Math.min(screenH-40,720);
-if(w>maxW){w=maxW;h=w*(vh/vw)}
-if(h>maxH){h=maxH;w=h*(vw/vh)}
-size={w:Math.max(220,Math.round(w)),h:Math.max(160,Math.round(h))}
-}
-applyPlayerInnerSize(pipWindow,Math.min(size.w,screenW-24),Math.min(size.h,screenH-24));
-if(fresh){
-const rec=savedPlayerBounds("pip");
-if(Number.isFinite(rec.x)&&Number.isFinite(rec.y))pipWindow.setTimeout(()=>{try{pipWindow.moveTo(Math.round(rec.x),Math.round(rec.y))}catch{}},450)
-if(Number.isFinite(rec.x)&&Number.isFinite(rec.y))schedulePipPlacement(pipWindow,rec);
-}
-}catch{}
-}
-async function openDocumentPiP(url,data,windowRequest,startPaused){
-let pipWindow=activeDocumentPipWindow();
-if(!pipWindow){
-if(document.pictureInPictureElement)try{await document.exitPictureInPicture()}catch{}
-pipWindow=await(windowRequest||requestPipWindow());pipWindow.__downloadDocumentPip=!0;documentPipWindow=pipWindow;
-pipWindow.addEventListener("pagehide",()=>handleDocumentPipClosed(pipWindow),{once:!0})
-}
-const video=warm(url,data);let host=null;try{host=pipWindow.document.getElementById(DOCUMENT_PIP_HOST_ID)}catch{}
-if(!host)host=buildDocumentPipPlayer(pipWindow,video);else{const controls=host.querySelector(".download-pip-controls");if(video.parentElement!==host||video.nextSibling!==controls)host.insertBefore(video,controls||null);video.controls=!1;video.style.cssText="display:block!important;width:100%!important;height:100%!important;background:#000!important;object-fit:contain!important;cursor:pointer!important"}
-refreshPlayerSelectButtons();bindSearchSpeed(video);if(!await waitForMetadata(video,STREAM_FIRST_BYTES_MS))return!1;forceSearchSpeed(video);fitDocumentPipWindow(pipWindow,video);if(!startPaused){try{await video.play()}catch{}}return!0
-}
-
-/* ===== [Download] Page streams =====
- * Playback (hover preview, search PiP, player window) used to wait for the shared resolver host, which resolves through a
- * free upstream API (about 1 request per second for everybody) and often answered too late ("resolver_timeout").
- * TikTok has already sent this browser the stream of every video it lists, in the JSON of its own API calls (the fetch
- * wrapper on line 1 reads those lists and hands them to __tvtCapturePageStreams). The streams found there are passed on
- * (tiktok-loader.js -> background.js), which answers PLAYBACK requests from them first. The resolver is still used for
- * downloads, for videos that were not listed this way and whenever such a stream does not play (the media-stage
- * recovery below asks for a fresh one with refresh=true, which drops the page stream).
- * Counters: window.__tvtPageStreamStats (console of the TikTok tab), __tvtResolverStats.page (service-worker console). */
-const PAGE_STREAMS_TYPE="__DOWNLOAD_PAGE_STREAMS__",PAGE_STREAM_REPEAT_MS=10*60*1000,PAGE_STREAM_MAX=500,pageStreamStats={items:0,withStream:0,sent:0,batches:0},pageStreamKnown=new Map();
-let pageStreamReady=!1;
-try{window.__tvtPageStreamStats=pageStreamStats}catch{}
-function pageStreamHttps(value){
-try{const text=typeof value==="string"?value.trim():"";if(!text)return"";const url=new URL(text);return url.protocol==="https:"?url.href:""}catch{return""}
-}
-function pageStreamFirstUrl(list){
-if(!Array.isArray(list))return"";
-for(const entry of list){const url=pageStreamHttps(entry);if(url)return url}
-return""
-}
-/* The stream the page itself plays: the web shape (playAddr / bitrateInfo) first, then the mobile shape (play_addr /
- * bit_rate).  H.264 plays on every PC; HEVC (bytevc1) depends on the hardware, so it is never picked. */
-function pageStreamPick(video){
-if(!video||typeof video!=="object")return"";
-const hevc=value=>/bytevc1|h265|hevc/i.test(String(value||""));
-let url="";
-if(!hevc(video.codecType)){
-url=pageStreamHttps(video.playAddr);
-if(!url&&video.PlayAddrStruct)url=pageStreamFirstUrl(video.PlayAddrStruct.UrlList)
-}
-if(!url&&Array.isArray(video.bitrateInfo)){
-for(const info of video.bitrateInfo){
-if(!info||!info.PlayAddr||hevc(info.CodecType))continue;
-url=pageStreamFirstUrl(info.PlayAddr.UrlList);if(url)break
-}
-}
-if(!url&&video.play_addr&&!hevc(video.is_bytevc1===1?"bytevc1":""))url=pageStreamFirstUrl(video.play_addr.url_list);
-if(!url&&Array.isArray(video.bit_rate)){
-for(const info of video.bit_rate){
-if(!info||!info.play_addr||info.is_bytevc1===1||hevc(info.CodecType))continue;
-url=pageStreamFirstUrl(info.play_addr.url_list);if(url)break
-}
-}
-return url
-}
-function pageStreamEntry(item){
-if(!item||typeof item!=="object")return null;
-const id=String(item.id||item.video_id||item.aweme_id||"");
-if(!/^\d{6,32}$/.test(id))return null;
-pageStreamStats.items++;
-const video=item.video,videoUrl=pageStreamPick(video);
-if(!videoUrl)return null;
-pageStreamStats.withStream++;
-const coverUrl=video?pageStreamHttps(video.cover)||pageStreamHttps(video.originCover)||pageStreamHttps(video.dynamicCover)||(video.cover&&typeof video.cover==="object"?pageStreamFirstUrl(video.cover.url_list):""):"";
-const author=item.author&&typeof item.author==="object"?String(item.author.uniqueId||item.author.unique_id||""):typeof item.author==="string"?item.author:"";
-return{id,videoUrl,coverUrl:coverUrl||"",title:typeof item.desc==="string"?item.desc.slice(0,300):"",author:author.slice(0,64)}
-}
-function pageStreamPost(entries){
-for(let i=0;i<entries.length;i+=60){
-const batch=entries.slice(i,i+60);
-pageStreamStats.sent+=batch.length;pageStreamStats.batches++;
-window.postMessage({channel:"download",type:PAGE_STREAMS_TYPE,streams:batch},location.origin)
-}
-}
-/* tiktok-loader.js (document_idle) starts after this script and after TikTok's first API calls: it announces itself with
- * this event, and everything found so far is posted then. */
-window.addEventListener("__DOWNLOAD_PLAYER_BRIDGE_READY__",()=>{
-try{
-pageStreamReady=!0;
-const now=Date.now(),all=[];
-for(const known of pageStreamKnown.values()){known.at=now;all.push(known.entry)}
-if(all.length)pageStreamPost(all)
-}catch{}
-});
-window.__tvtCapturePageStreams=function(items){
-try{
-if(!Array.isArray(items))return;
-const now=Date.now(),fresh=[];
-for(const item of items){
-const entry=pageStreamEntry(item);
-if(!entry)continue;
-const known=pageStreamKnown.get(entry.id);
-if(known&&known.entry.videoUrl===entry.videoUrl&&now-known.at<PAGE_STREAM_REPEAT_MS)continue;
-pageStreamKnown.delete(entry.id);pageStreamKnown.set(entry.id,{entry,at:now});
-if(pageStreamKnown.size>PAGE_STREAM_MAX)pageStreamKnown.delete(pageStreamKnown.keys().next().value);
-fresh.push(entry)
-}
-if(fresh.length&&pageStreamReady)pageStreamPost(fresh)
-}catch{}
-};
-/* ===== [/Download] Page streams ===== */
 
 function validStream(data){
 try{return!!data&&typeof data.videoUrl==="string"&&new URL(data.videoUrl).protocol==="https:"}catch{return!1}}
-/* Streams are kept for STREAM_CACHE_MS only: the resolved URLs expire, and a stale one made Picture-in-Picture and the hover
- * preview fail until the page was reloaded. */
-const STREAM_CACHE_MS=10*60*1000,PLAYER_ERROR_ID="__download_player_error";
-/* How long a PiP / player window waits for the first bytes of the mp4.  The host that serves the file may first have to
- * fetch it itself; 2.5 - 3 s was often too short, and Picture-in-Picture then opened with a video that never started. */
-const STREAM_FIRST_BYTES_MS=12000;
-/* ===== [Download] Media-stage recovery =====
- * The resolver can answer fine and the stream URL can still fail to play (the host that serves the mp4 refused, stalled
- * or dropped it).  That used to leave an empty PiP, a black player or no preview, and the 10-minute caches (here and in
- * background.js) kept handing out the same dead URL.  Now an element whose stream fails asks ONCE for a new stream (cache
- * bypassed) and carries on from where it was; a stream that failed for good is re-resolved the next time it is asked for.
- * The hidden prefetch videos never recover on their own (they are not what the person waits for).
- * Counters: window.__tvtMediaStats (console of the TikTok tab); details: "[TVT media]" lines in that console. */
-const failedStreams=new Set(),mediaStats={loaded:0,errors:0,recovered:0,gaveUp:0,codes:{}};
-try{window.__tvtMediaStats=mediaStats}catch{}
-function mediaErrorLabel(video){
-const code=video&&video.error?video.error.code:0;
-return code===1?"aborted":code===2?"network":code===3?"decode":code===4?"src_not_supported":"unknown"
-}
-/* options: priority = 0 / 1 to recover with that priority, anything else = never recover;
- *          resume() = should the element play again once the new stream is loaded;
- *          giveUp(page, error) = the stream could not be played at all. */
-function watchStreamMedia(video,page,options){
-try{
-if(!video||!page)return;
-if(video.__downloadStreamPage!==page)video.__downloadRecovered=!1;
-video.__downloadStreamPage=page;video.__downloadMedia=options||{};
-if(video.__downloadMediaWatch)return;
-video.__downloadMediaWatch=!0;
-video.addEventListener("loadeddata",()=>{mediaStats.loaded++});
-video.addEventListener("error",()=>{
-const current=video.__downloadStreamPage,media=video.__downloadMedia||{};
-if(!current||!video.getAttribute("src")||video.__downloadRecovering)return;
-const label=mediaErrorLabel(video),failure=new Error("media_"+label);
-mediaStats.errors++;mediaStats.codes[label]=(mediaStats.codes[label]||0)+1;
-let host="";try{host=new URL(video.currentSrc||video.getAttribute("src")).hostname}catch{}
-const canRecover=(media.priority===0||media.priority===1)&&!video.__downloadRecovered;
-try{console.warn("[TVT media]",label,host,canRecover?"- asking for a new stream":"- giving up")}catch{}
-const giveUp=()=>{mediaStats.gaveUp++;failedStreams.add(current);streamCache.delete(current);if(typeof media.giveUp==="function")try{media.giveUp(current,failure)}catch{}};
-if(!canRecover){giveUp();return}
-video.__downloadRecovered=!0;video.__downloadRecovering=!0;
-const time=Number(video.currentTime)||0;
-streamFor(current,media.priority,!0).then(data=>{
-if(video.__downloadStreamPage!==current||!video.getAttribute("src"))return;
-const resume=typeof media.resume==="function"&&media.resume()===!0;
-const restore=()=>{if(video.__downloadStreamPage!==current)return;try{if(time>.05)video.currentTime=time}catch{}if(resume)try{const played=video.play();if(played&&played.catch)played.catch(()=>{})}catch{}};
-video.addEventListener("loadedmetadata",restore,{once:!0});
-video.src=data.videoUrl;try{video.load()}catch{}
-mediaStats.recovered++
-}).catch(()=>{if(video.__downloadStreamPage===current&&video.getAttribute("src"))giveUp()}).finally(()=>{video.__downloadRecovering=!1})
-})
-}catch{}
-}
-/* ===== [/Download] Media-stage recovery ===== */
-/* The reason a stream could not be fetched (the server's own message), for tooltips, the console and the player window. */
-function streamReason(error){const text=error&&error.message?String(error.message):"";return text&&text.length<=160?" — "+text:""}
-function reportStreamError(where,error){try{console.warn("[Tik Video Toolkit] "+where+": could not get the video stream"+streamReason(error))}catch{}}
-/* The always-on-top window is requested before the stream is known (it needs the click's user activation). When the
- * stream cannot be fetched that window would stay open and empty: close it. A window that was already showing a video
- * is never in `request` (it is only requested when there is none). */
-function discardPipWindowRequest(request){
-if(!request)return;
-request.then(pipWindow=>{try{if(pipWindow&&pipWindow!==documentPipWindow&&!pipWindow.closed)pipWindow.close()}catch{}},()=>{})
-}
-/* A player window that could not get its stream used to be left as the plain TikTok search page with no hint why.
- * It now shows the reason and a button to try again. */
-function showPlayerError(url,startPaused,error){
-try{
-reportStreamError("player window",error);
-let box=document.getElementById(PLAYER_ERROR_ID);if(box)box.remove();
-box=document.createElement("div");box.id=PLAYER_ERROR_ID;
-box.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:14px!important;padding:24px!important;background:#000!important;color:#fff!important;font:500 14px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif!important;text-align:center!important";
-const text=document.createElement("div");text.textContent="Không phát được video"+streamReason(error).replace(" — ",": ");
-const retry=document.createElement("button");retry.type="button";retry.textContent="Thử lại";
-retry.style.cssText="padding:8px 22px!important;border:0!important;border-radius:8px!important;background:#2fe4f8!important;color:#000!important;font:700 14px/1 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif!important;cursor:pointer!important";
-const again=box;retry.addEventListener("click",()=>{again.remove();openVideoPlayerStream(url,startPaused)});
-box.append(text,retry);(document.body||document.documentElement).appendChild(box)
-}catch{}
-}
-/* priority: 0 = a click or the player window, 1 = hover preview, 2 = background prefetch.  background.js queues the
- * resolver requests by it (the free upstream API allows about one request per second). */
-function streamFor(url,priority,refresh){
-const prio=priority===1||priority===2?priority:0;
-/* refresh: the stream this page got before did not play (also remembered in failedStreams), so neither this cache nor
- * the one in background.js may answer. */
-const forced=refresh===!0||failedStreams.has(url);
-if(forced)streamCache.delete(url);
-if(streamCache.has(url)){
-const hit=streamCache.get(url);
-if(!hit||!hit.__streamAt||Date.now()-hit.__streamAt<STREAM_CACHE_MS)return Promise.resolve(hit);
-streamCache.delete(url)
-}
-const running=streamRequests.get(url);
-if(running){
-/* The request already queued is less urgent than this one: tell the queue (the answer to this extra message is ignored). */
-if(prio<running.__meta.priority){running.__meta.priority=prio;window.postMessage({channel:"download",type:REQUEST_TYPE,requestId:"download-pip-bump-"+Date.now().toString(36)+"-"+(++requestNumber),url,priority:prio},location.origin)}
-return running
-}
-const requestId="download-pip-"+Date.now().toString(36)+"-"+(++requestNumber)+"-"+Math.random().toString(36).slice(2,8),meta={priority:prio};
+function streamFor(url){
+/* A cached stream is only reused for 10 minutes: its address can expire, and a player opened with a dead address stays black. */
+if(streamCache.has(url)&&Date.now()-(streamCacheAt.get(url)||0)<6e5)return Promise.resolve(streamCache.get(url));
+if(streamRequests.has(url))return streamRequests.get(url);
+const requestId="download-pip-"+Date.now().toString(36)+"-"+(++requestNumber)+"-"+Math.random().toString(36).slice(2,8);
 const promise=new Promise((resolve,reject)=>{
-const timer=setTimeout(()=>{pendingRequests.delete(requestId);reject(new Error("metadata_timeout"))},30000);
+const timer=setTimeout(()=>{pendingRequests.delete(requestId);reject(new Error("metadata_timeout"))},15000);
 pendingRequests.set(requestId,{resolve:data=>{clearTimeout(timer);pendingRequests.delete(requestId);resolve(data)},reject:error=>{clearTimeout(timer);pendingRequests.delete(requestId);reject(error)}});
-const post=()=>{if(pendingRequests.has(requestId))window.postMessage({channel:"download",type:REQUEST_TYPE,requestId,url,priority:meta.priority,refresh:forced},location.origin)};
-post();
-/* A player window asks as soon as its page script runs, which can be before tiktok-loader.js (document_idle) is
- * listening: that first message is lost and the request then waited for the whole time-out. Ask again when the loader
- * announces itself and a little later (the queue in background.js answers a repeated request from the same job). */
-if(isDedicatedPlayerWindow()){window.addEventListener("__DOWNLOAD_PLAYER_BRIDGE_READY__",post,{once:!0});setTimeout(post,2000);setTimeout(post,4500)}
-}).then(data=>{if(!validStream(data))throw new Error("invalid_video_stream");data.__streamAt=Date.now();streamCache.set(url,data);failedStreams.delete(url);return data}).finally(()=>streamRequests.delete(url));
-promise.__meta=meta;streamRequests.set(url,promise);return promise
+window.postMessage({channel:"download",type:REQUEST_TYPE,requestId,url},location.origin)
+}).then(data=>{if(!validStream(data))throw new Error("invalid_video_stream");streamCache.set(url,data);streamCacheAt.set(url,Date.now());return data}).finally(()=>streamRequests.delete(url));
+streamRequests.set(url,promise);return promise
 }
 window.addEventListener("message",event=>{
 if(event.source!==window||event.origin!==location.origin)return;
@@ -1947,23 +1532,11 @@ function playerWindowUrl(url,speed){const target=new URL("/search",location.orig
 function speedFromPlayerWindow(playerWindow){
 try{const video=playerWindow.document.querySelector("#"+PLAYER_OVERLAY_ID+" video"),speed=Number(video&&video.playbackRate);return Number.isFinite(speed)&&speed>=.25&&speed<=3?speed:null}catch{return null}
 }
-/* Always-on-top variant of the player: same Document PiP window as the PiP button. requestWindow()
- * must run synchronously from the click (stream discovery is async), exactly like openPiP(). */
-async function openPlayerOnTop(btn,url){
-if(!btn||busy.has(btn))return;
-busy.add(btn);setButtonState(btn,"loading","Preparing Picture-in-Picture…");
-try{
-const windowRequest=activeDocumentPipWindow()?null:requestPipWindow();
-let data;try{data=await streamFor(url)}catch(error){discardPipWindowRequest(windowRequest);throw error}
-if(await openDocumentPiP(url,data,windowRequest)){markCardActionActive(btn,url,playerActivatedUrls,"Đã xem");return}
-flash(btn,"Unable to open the always-on-top player")
-}catch(error){reportStreamError("always-on-top player",error);flash(btn,"Unable to open the always-on-top player"+streamReason(error))}finally{busy.delete(btn)}
-}
 function openVideoPlayer(btn){
 if(!btn)return;
+pauseHoverPrefetch(8000);
 const url=typeof btn.__downloadGetUrl==="function"&&btn.__downloadGetUrl();
 if(!url){flash(btn,"No playable TikTok video was found");return}
-if(playerAlwaysOnTop&&documentPipSupported){openPlayerOnTop(btn,url);return}
 /* A fixed window name makes window.open reuse the existing player window.
  * Navigating it directly in the click handler retains Chrome's user activation
  * far more reliably than opening a blank popup and assigning location later. */
@@ -2022,7 +1595,7 @@ if(x!==window.screenX||y!==window.screenY)window.moveTo(x,y)
 }
 /* A new player window has no prefetched stream, so one failed metadata request must not close it: retry once. */
 function streamForWithRetry(url){
-return streamFor(url).catch(()=>new Promise(resolve=>setTimeout(resolve,700)).then(()=>streamFor(url)))
+return streamFor(url).catch(()=>new Promise(resolve=>setTimeout(resolve,1300)).then(()=>streamFor(url)))
 }
 async function openVideoPlayerStream(url,startPaused){
 try{
@@ -2035,17 +1608,17 @@ video.__downloadPlayerSource=url;video.__downloadPlayerMeta={thumb:data.coverUrl
 try{video.muted=!1}catch{}
 try{video.autoplay=startPaused!==!0}catch{}
 video.src=data.videoUrl;if(data.coverUrl)video.poster=data.coverUrl;else video.removeAttribute("poster");
-watchStreamMedia(video,url,{priority:0,resume:()=>startPaused!==!0,giveUp:(page,error)=>{closeVideoPlayer();showPlayerError(page,startPaused,error)}});
 try{video.playbackRate=searchPlaybackSpeed||1}catch{}
 bindSearchSpeed(video);try{video.load()}catch{}
-await waitForMetadata(video,STREAM_FIRST_BYTES_MS);forceSearchSpeed(video);await playerBoundsReady(800);fitVideoPlayerWindow(video);
+if(!await waitForMetadata(video,3000)&&video.error){streamCache.delete(url);try{const fresh=await streamFor(url);video.src=fresh.videoUrl;try{video.load()}catch{}await waitForMetadata(video,6000)}catch{}}
+forceSearchSpeed(video);await playerBoundsReady(800);fitVideoPlayerWindow(video);
 if(startPaused===!0){try{video.pause()}catch{}}
 else if(!await ensurePlayerVideoPlaying(video,url)){
 const retry=()=>{ensurePlayerVideoPlaying(video,url)};
 video.addEventListener("canplay",retry,{once:!0});setTimeout(retry,450)
 }
 return!0
-}catch(error){closeVideoPlayer();showPlayerError(url,startPaused,error);return!1}
+}catch{closeVideoPlayer();return!1}
 }
 function launchRequestedPlayer(){
 if(playerRequestStarted)return;
@@ -2061,157 +1634,15 @@ window.addEventListener("__DOWNLOAD_PLAYER_BRIDGE_READY__",launchRequestedPlayer
 setTimeout(launchRequestedPlayer,2500)
 }
 
-function getWarmVideo(){
-if(warmVideo)return warmVideo;
-warmVideo=document.createElement("video");prepareCorsVideo(warmVideo);warmVideo.__downloadSearchPipMedia=!0;warmVideo.preload="metadata";warmVideo.playsInline=!0;warmVideo.style.cssText="position:fixed!important;left:-10000px!important;top:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important";applyGlobalVolumeBalance(warmVideo);
-return warmVideo
-}
-function mountWarmVideo(video){
-if(video.ownerDocument!==document||!video.isConnected)(document.body||document.documentElement).appendChild(video);
-return video
-}
-function warm(url,data){
-const video=getWarmVideo();
-if(video.__downloadSearchPipUrl===url)return video;
-video.pause();video.__downloadSearchPipUrl=url;video.src=data.videoUrl;if(data.coverUrl)video.poster=data.coverUrl;applyGlobalVolumeBalance(video);try{video.load()}catch{}
-watchStreamMedia(video,url,{priority:0,resume:()=>!!activeDocumentPipWindow()||document.pictureInPictureElement===video,giveUp:()=>{if(video.__downloadSearchPipUrl===url)video.__downloadSearchPipUrl=null}});
-return video
-}
-async function switchWarmPiP(video,url,data){
-if(video.__downloadSearchPipUrl!==url)warm(url,data);
-bindSearchSpeed(video);
-if(!await waitForMetadata(video,STREAM_FIRST_BYTES_MS))return!1;
-forceSearchSpeed(video);
-try{await video.play()}catch{}
-return document.pictureInPictureElement===video
-}
-async function prepare(btn){
-if(!btn||btn.__downloadPreparing)return;
-const url=typeof btn.__downloadGetUrl==="function"&&btn.__downloadGetUrl();
-if(!url)return;
-btn.__downloadPreparing=!0;
-try{const data=await streamFor(url);if(btn.isConnected&&(typeof btn.__downloadGetUrl!=="function"||btn.__downloadGetUrl()===url)){btn.__downloadStream=data;!activeDocumentPipWindow()&&document.pictureInPictureElement!==warmVideo&&warm(url,data);pipActivatedUrls.has(url)?setButtonState(btn,"active","Đã xem"):setButtonState(btn,"","Trình phát nổi")}}catch{}finally{btn.__downloadPreparing=!1}
-}
-async function openPiP(btn){
-if(!btn||busy.has(btn))return;
-busy.add(btn);setButtonState(btn,"loading","Preparing Picture-in-Picture…");
-try{
-const url=typeof btn.__downloadGetUrl==="function"&&btn.__downloadGetUrl();
-if(!url){flash(btn,"No playable TikTok video was found");return}
-const existingDocumentPip=activeDocumentPipWindow();
-if(existingDocumentPip&&warmVideo&&warmVideo.__downloadSearchPipUrl===url){existingDocumentPip.close();markCardActionActive(btn,url,pipActivatedUrls,"Đã xem");return}
-/* requestWindow() must run synchronously from this click.  Stream discovery is
- * asynchronous, so requesting it after streamFor() would lose user activation. */
-const documentWindowRequest=documentPipSupported&&!existingDocumentPip?requestPipWindow():null;
-let data=btn.__downloadStream;if(!data){try{data=await streamFor(url)}catch(error){discardPipWindowRequest(documentWindowRequest);throw error}}
-if(documentPipSupported){
-const opened=await openDocumentPiP(url,data,documentWindowRequest);
-if(opened){markCardActionActive(btn,url,pipActivatedUrls,"Đã xem");return}
-flash(btn,"Unable to open Picture-in-Picture");return
-}
-const video=getWarmVideo();
-if(document.pictureInPictureElement===video){
-if(video.__downloadSearchPipUrl===url){await document.exitPictureInPicture();unlockSearchPiP(video);markCardActionActive(btn,url,pipActivatedUrls,"Đã xem");return}
-setButtonState(btn,"loading","Switching Picture-in-Picture video…");
-if(await switchWarmPiP(video,url,data)){lockSearchPiP(video);markCardActionActive(btn,url,pipActivatedUrls,"Đã xem");return}
-flash(btn,"Unable to switch the Picture-in-Picture video");return
-}
-if(document.pictureInPictureElement){const previousPiP=document.pictureInPictureElement;await document.exitPictureInPicture();unlockSearchPiP(previousPiP)}
-mountWarmVideo(warm(url,data));
-const opened=await requestSelectedPiP(video,!0);
-if(opened){document.pictureInPictureElement===video?lockSearchPiP(video):unlockSearchPiP(video);markCardActionActive(btn,url,pipActivatedUrls,"Đã xem");return}
-if(document.pictureInPictureElement!==video)video.remove();
-setButtonState(btn,"ready","Video is ready — click Picture-in-Picture again")
-}catch(error){reportStreamError("Picture-in-Picture",error);flash(btn,"Unable to load this TikTok video for Picture-in-Picture"+streamReason(error))}finally{busy.delete(btn)}
-}
-
-/* ===== [Download] Multi-select popup bridge =====
- * The "Video đã chọn" management panel (assets/multi-select.js) runs in the
- * ISOLATED world and has no direct access to the functions above, so it
- * reaches this exact same Document PiP flow through a same-tick CustomEvent
- * instead of re-implementing its own PiP window. This keeps the popup
- * thumbnail's PiP identical to the Search/Explore PiP button: a scrubbable
- * seek bar, custom transparent controls, and no native-PiP dark hover
- * overlay. The request is handled synchronously up to requestWindow() (no
- * await before it) so the user gesture relayed from the popup's thumbnail
- * click is still valid when Document PiP is requested. */
-async function openPiPForUrl(url,notify,startPaused){
-    const report=typeof notify==="function"?notify:function(){};
-    if(!url){report({state:"error",message:"No playable TikTok video was found"});return}
-    try{
-        const existingDocumentPip=activeDocumentPipWindow();
-        if(existingDocumentPip&&warmVideo&&warmVideo.__downloadSearchPipUrl===url){
-            existingDocumentPip.close();
-            report({state:"closed"});
-            return
-        }
-        /* requestWindow() must run synchronously from the relayed click (see
-         * the comment above openPiP()'s own documentWindowRequest). */
-        const documentWindowRequest=documentPipSupported&&!existingDocumentPip?requestPipWindow():null;
-        report({state:"loading"});
-        let data;
-        try{data=await streamFor(url)}catch(error){discardPipWindowRequest(documentWindowRequest);throw error}
-        if(documentPipSupported){
-            const opened=await openDocumentPiP(url,data,documentWindowRequest,startPaused===!0);
-            report(opened?{state:"ok"}:{state:"error",message:"Unable to open Picture-in-Picture"});
-            return
-        }
-        const video=getWarmVideo();
-        if(document.pictureInPictureElement===video){
-            if(video.__downloadSearchPipUrl===url){
-                await document.exitPictureInPicture();
-                unlockSearchPiP(video);
-                report({state:"closed"});
-                return
-            }
-            if(await switchWarmPiP(video,url,data)){
-                lockSearchPiP(video);
-                report({state:"ok"});
-                return
-            }
-            report({state:"error",message:"Unable to switch the Picture-in-Picture video"});
-            return
-        }
-        if(document.pictureInPictureElement){
-            const previousPiP=document.pictureInPictureElement;
-            await document.exitPictureInPicture();
-            unlockSearchPiP(previousPiP)
-        }
-        mountWarmVideo(warm(url,data));
-        const opened=await requestSelectedPiP(video,!0);
-        if(opened){
-            document.pictureInPictureElement===video?lockSearchPiP(video):unlockSearchPiP(video);
-            report({state:"ok"});
-            return
-        }
-        if(document.pictureInPictureElement!==video)video.remove();
-        report({state:"error",message:"Video is ready — click again"})
-    }catch(error){
-        reportStreamError("Picture-in-Picture (selected list)",error);
-        report({state:"error",message:"Unable to load this TikTok video for Picture-in-Picture"+streamReason(error)})
-    }
-}
-window.addEventListener("__DOWNLOAD_MULTISELECT_PIP_REQUEST__",function(event){
-    const detail=event&&event.detail;
-    const url=detail&&typeof detail.url==="string"?detail.url:"";
-    const requestId=detail&&typeof detail.requestId==="string"?detail.requestId:"";
-    openPiPForUrl(url,function(result){
-        try{
-            window.dispatchEvent(new CustomEvent("__DOWNLOAD_MULTISELECT_PIP_RESPONSE__",{detail:Object.assign({requestId:requestId},result)}))
-        }catch{}
-    })
-});
-/* ===== [/Download] Multi-select popup bridge ===== */
-
 /* ===== [Download] Hover preview =====
- * Hovering a search/explore card (the same cards that get the PiP / player /
+ * Hovering a search/explore card (the same cards that get the player /
  * download / speed buttons) plays a preview of that video on top of its
  * thumbnail; leaving the card stops it and the thumbnail shows again.
  * A speaker button at the bottom-right of the thumbnail switches the sound
  * on/off.  The choice is kept in localStorage and used by every later preview
  * (muted by default).
  * The stream comes from streamFor() - the same GET_TIKTOK_METADATA bridge the
- * PiP button uses - and its request starts the moment the pointer enters the
+ * player button uses - and its request starts the moment the pointer enters the
  * card (a stream already fetched for that card plays at once).
  * The preview plays at the tab's playback speed (the card's speed button, e.g.
  * 2.1x) and follows it live when the speed is changed.
@@ -2229,9 +1660,9 @@ let hoverMuted=!0,hoverState=null;
  * hidden <video> that lives in a closed shadow root, so the page-wide video scans never see it.  startHoverPreview()
  * then takes that already buffered <video> instead of creating a new one, so picture and sound start together.
  * Set HOVER_PREFETCH_ENABLED to false to switch the whole thing off. */
-const HOVER_PREFETCH_ENABLED=!0,HOVER_PREFETCH_MAX=3,HOVER_PREFETCH_GAP=1300;
-const hoverWarm=new Map(),hoverPrefetchSeen=new Set(),hoverPrefetchFails=new Map(),hoverPointer={x:-1,y:-1};
-let hoverWarmHost=null,hoverWarmMount=null,hoverPrefetchTimer=0,hoverPrefetchBusy=!1,hoverPrefetchPausedUntil=0;
+const HOVER_PREFETCH_ENABLED=!0,HOVER_PREFETCH_MAX=6,HOVER_PREFETCH_GAP=1300;
+const hoverWarm=new Map(),hoverPrefetchSeen=new Set(),hoverPointer={x:-1,y:-1};
+let hoverWarmHost=null,hoverWarmMount=null,hoverPrefetchTimer=0,hoverPrefetchBusy=!1;
 function getHoverWarmMount(){
 if(hoverWarmHost&&hoverWarmHost.isConnected&&hoverWarmMount)return hoverWarmMount;
 const host=document.createElement("div");
@@ -2265,10 +1696,10 @@ const video=document.createElement("video");
 prepareCorsVideo(video);
 video.muted=!0;video.loop=!0;video.playsInline=!0;video.preload="auto";video.disablePictureInPicture=!0;
 video.style.cssText="display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;background:#000!important";
+video.addEventListener("error",()=>{const entry=hoverWarm.get(url);if(entry&&entry.video===video)dropHoverWarm(url)});
 hoverWarm.set(url,{video});
 getHoverWarmMount().appendChild(video);
 video.src=data.videoUrl;
-watchStreamMedia(video,url,{giveUp:()=>{const entry=hoverWarm.get(url);if(entry&&entry.video===video)dropHoverWarm(url)}});
 try{video.load()}catch{}
 }
 /* Cards on screen that have a stream URL and are not warmed / hovered / tried yet, nearest to the pointer first. */
@@ -2290,23 +1721,16 @@ out.sort((a,b)=>a.d-b.d);
 return out
 }
 async function hoverPrefetchTick(){
-if(hoverPrefetchBusy||!hoverPreviewEnabled||hoverState||document.hidden||!isSearchPage()||isDedicatedPlayerWindow()||hoverWarm.size>=HOVER_PREFETCH_MAX||Date.now()<hoverPrefetchPausedUntil)return;
+if(hoverPrefetchBusy||!hoverPreviewEnabled||hoverState||document.hidden||!isSearchPage()||isDedicatedPlayerWindow()||hoverWarm.size>=HOVER_PREFETCH_MAX||Date.now()<hoverPrefetchPausedUntil||streamRequests.size>0)return;
 hoverPrefetchBusy=!0;
-let tried="";
 try{
 const next=hoverCardsInView()[0];
 if(!next)return;
-if(hoverPrefetchSeen.size>600){hoverPrefetchSeen.clear();hoverPrefetchFails.clear()}
-hoverPrefetchSeen.add(next.url);tried=next.url;
-const data=await streamFor(next.url,2);
-tried="";
+if(hoverPrefetchSeen.size>600)hoverPrefetchSeen.clear();
+hoverPrefetchSeen.add(next.url);
+const data=await streamFor(next.url);
 if(hoverPreviewEnabled&&!hoverState)warmHoverVideo(next.url,data)
-}catch(error){
-/* A refusal means the server or its upstream is busy: this card is tried again later (at most twice) and the loop stays
- * quiet for a while, so background work does not spend the request budget that a click or a hover needs. */
-if(tried){const fails=(hoverPrefetchFails.get(tried)||0)+1;hoverPrefetchFails.set(tried,fails);if(fails<2)hoverPrefetchSeen.delete(tried)}
-hoverPrefetchPausedUntil=Date.now()+(/\[(busy|superseded)\]/.test(String(error&&error.message))?4000:15000)
-}finally{hoverPrefetchBusy=!1}
+}catch{}finally{hoverPrefetchBusy=!1}
 }
 function startHoverPrefetch(){
 if(!HOVER_PREFETCH_ENABLED||hoverPrefetchTimer)return;
@@ -2387,13 +1811,13 @@ if(state.button)state.button.remove()
 async function startHoverPreview(state){
 if(hoverState!==state)return;
 let data;
-try{data=await streamFor(state.url,1)}catch{
+try{data=await streamFor(state.url)}catch{
 /* With no dwell, sweeping across the grid can fire several metadata requests at once and
  * the free API may refuse one: retry once if this card is still the hovered one. */
 if(hoverState!==state)return;
 await new Promise(resolve=>setTimeout(resolve,1200));
 if(hoverState!==state)return;
-try{data=await streamFor(state.url,1)}catch{return}
+try{data=await streamFor(state.url)}catch{return}
 }
 const host=state.host;
 if(hoverState!==state||!host.isConnected)return;
@@ -2419,10 +1843,10 @@ wrap.style.opacity="1";
 if(!state.button){state.button=makeHoverMuteButton(state,box);host.appendChild(state.button)}
 renderHoverMuteButton(state)
 },{once:!0});
+video.addEventListener("error",()=>{streamCache.delete(state.url);if(hoverState===state)stopHoverPreview()});
 host.appendChild(wrap);
 /* A pooled video is already loading this stream: assigning src again would restart it. */
 if(!warmed||video.getAttribute("src")!==data.videoUrl)video.src=data.videoUrl;
-watchStreamMedia(video,state.url,{priority:1,resume:()=>hoverState===state,giveUp:()=>{if(hoverState===state)stopHoverPreview()}});
 try{await video.play()}catch{
 if(hoverState!==state)return;
 if(!video.muted){
@@ -2487,9 +1911,9 @@ if(searchPlaybackSpeed!==null)syncSearchSpeed();
 const root=document.documentElement;
 if(root)try{new MutationObserver(records=>{for(const record of records){if(record.type==="attributes")queueScan(record.target);else record.addedNodes.forEach(queueScan)}}).observe(root,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["href","src"]})}catch{}
 setTimeout(scanAll,800);setTimeout(scanAll,2000);
-setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const nowSearchPage=isSearchPage();if(wasSearchPage&&!nowSearchPage&&searchPlaybackSpeed!==null)try{window.dispatchEvent(new CustomEvent("__download_settings__",{detail:{playbackSpeed:basePlaybackSpeed}}))}catch{}if(!wasSearchPage&&nowSearchPage&&searchPlaybackSpeed!==null)setTimeout(syncSearchSpeed,0);wasSearchPage=nowSearchPage;closeSpeedMenus();closeVideoPlayer();document.querySelectorAll("."+PIP_BUTTON_CLASS+",."+PLAYER_BUTTON_CLASS+",."+DOWNLOAD_BUTTON_CLASS+",."+SPEED_BUTTON_CLASS).forEach(button=>button.remove());setTimeout(scanAll,250)},750)
+setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const nowSearchPage=isSearchPage();if(wasSearchPage&&!nowSearchPage&&searchPlaybackSpeed!==null)try{window.dispatchEvent(new CustomEvent("__download_settings__",{detail:{playbackSpeed:basePlaybackSpeed}}))}catch{}if(!wasSearchPage&&nowSearchPage&&searchPlaybackSpeed!==null)setTimeout(syncSearchSpeed,0);wasSearchPage=nowSearchPage;closeSpeedMenus();closeVideoPlayer();document.querySelectorAll("."+PLAYER_BUTTON_CLASS+",."+DOWNLOAD_BUTTON_CLASS+",."+SPEED_BUTTON_CLASS).forEach(button=>button.remove());setTimeout(scanAll,250)},750)
 })();
-/* ===== [/Download] Search-result PiP + player + download + speed ===== */
+/* ===== [/Download] Search-result player + download + speed ===== */
 
 })();
 })()
@@ -2505,15 +1929,15 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
  * Measuring needs video.captureStream(), which Chrome only allows for CORS-clean
  * media - see prepareCorsVideo() and the header rule in background.js.
  * How the gain is applied depends on the video:
- *  - The extension's own videos (hover preview, search PiP, player window; they
+ *  - The extension's own videos (hover preview, player window; they
  *    carry __downloadCorsReady) that captureStream() accepted are CORS-clean, so
  *    routing them through MediaElementAudioSourceNode cannot silence them. They
  *    play through source -> gain -> limiter -> destination, and the gain may
  *    exceed 100%: quiet clips really are raised to the target, so all clips end
  *    up at about the same loudness. The route is permanent for that element (Web
  *    Audio cannot undo it); with the feature off the gain simply stays at 1.
- *  - Every other video (TikTok's own feed player, a video inside the Document
- *    PiP window, media that is not CORS-clean) keeps its playback route and is
+ *  - Every other video (TikTok's own feed player, media that is not
+ *    CORS-clean) keeps its playback route and is
  *    controlled through video.volume only. The native volume cannot exceed
  *    100%, so there the gain can only lower loud clips; a clip already quieter
  *    than the target cannot be raised.
@@ -2656,8 +2080,42 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
     }
   }
 
+  // Chrome's autoplay policy: an AudioContext may only be created or resumed once
+  // the page has had a user gesture. Before that every attempt fails and Chrome
+  // logs "The AudioContext was not allowed to start..." - the sampler retried
+  // every SAMPLE_INTERVAL_MS, which flooded the extension's Errors page. So the
+  // audio engine stays off until the first real click / tap / key press and then
+  // starts by itself (onUserGesture). Until then a video simply keeps its native
+  // volume (master level x the cautious start gain).
+  const GESTURE_EVENTS = ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'keydown'];
+  let userGestureSeen = false;
+
+  function pageHasUserActivation() {
+    if (userGestureSeen) return true;
+    try {
+      const activation = navigator.userActivation;
+      // A browser without the API cannot be asked: behave as before.
+      if (!activation) return true;
+      if (activation.hasBeenActive) userGestureSeen = true;
+    } catch {
+      return true;
+    }
+    return userGestureSeen;
+  }
+
+  function onUserGesture(event) {
+    if (!event || event.isTrusted === false) return;
+    // Not every key / pointer event counts as an activation (Esc, for one):
+    // keep waiting for one that does.
+    if (!pageHasUserActivation()) return;
+    for (const name of GESTURE_EVENTS) window.removeEventListener(name, onUserGesture, true);
+    // Videos that were already playing could not be measured until now.
+    if (settings.enabled) applyToAllVideos(true);
+  }
+
   function getAudioContext() {
     if (audioContext) return audioContext;
+    if (!pageHasUserActivation()) return null;
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return null;
     try {
@@ -2669,7 +2127,7 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
   }
 
   function resumeAudioContext(context) {
-    if (!context || context.state === 'running') return;
+    if (!context || context.state === 'running' || !pageHasUserActivation()) return;
     try {
       const resumed = context.resume();
       if (resumed && resumed.catch) resumed.catch(() => {});
@@ -2761,7 +2219,7 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
   }
 
   function chainIsStale(chain) {
-    // The same <video> element is reused for other clips (player, search PiP):
+    // The same <video> element is reused for other clips (player):
     // its capture track ends and the measured history no longer applies.
     if (chain.track && chain.track.readyState === 'ended') return true;
     const key = clipKey(chain.video);
@@ -2975,7 +2433,7 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
   function observeVideo(video) {
     if (!video || video.tagName !== 'VIDEO') return;
     // Re-added to the tracked set every time: a video that was detached and
-    // attached again (virtualized feed, player moved into a PiP window) must
+    // attached again (virtualized feed) must
     // keep receiving settings changes.
     trackedVideos.add(video);
     if (!observedVideos.has(video)) {
@@ -3060,6 +2518,9 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
     updateSettings(event && event.detail);
   });
   window.addEventListener(SYNC_EVENT, () => updateSettings(null));
+  if (!pageHasUserActivation()) {
+    for (const name of GESTURE_EVENTS) window.addEventListener(name, onUserGesture, { capture: true, passive: true });
+  }
 
   startObserver();
   // Exposed only for this extension's other MAIN-world player code. It binds
@@ -3077,6 +2538,7 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
       routed: outputRoutes.has(video),
       crossOrigin: video.crossOrigin || '',
       contextState: chain ? chain.context.state : audioContext ? audioContext.state : 'none',
+      userActivated: pageHasUserActivation(),
       loudnessDb: chain && chain.loudness !== null ? Math.round(chain.loudness * 10) / 10 : null,
       gainDb: chain ? Math.round(chain.gainDb * 10) / 10 : null,
       error: video.__downloadVolumeBalanceError || '',

@@ -11,7 +11,9 @@
 //    machine_id and mode of the request that was just sent, otherwise it is rejected.
 //
 // Storage keys (chrome.storage.local):
-//  - tik_machine_id   random UUID created once per install (never synced between machines, never changed)
+//  - tik_machine_id   the machine_id sent to the server: "pc-" + 32 hex (SHA-256 of the Windows MachineGuid, read by the
+//                     native host of the editor bridge, host version 7+), so every Chrome profile of one PC and every
+//                     reinstall of the extension share it; a random UUID created once when the host is not installed
 //  - tik_license_v2   {v:2, license_key, machine_id, data_str, signature_b64, cached_at_local, max_server_time_seen}
 //  - tik_license_flag {licensed, reason, expire_at_ts, last_error}  UI hint only, written by this file only,
 //                     never used as the enforcement decision (isLicensed() re-verifies the signed blob).
@@ -53,6 +55,7 @@ const LICENSE_INTERACTIVE_CHECK_MAX_AGE_SEC = LICENSE_CHECK_PERIOD_MIN * 60;
 const LICENSE_K_MACHINE = 'tik_machine_id';
 const LICENSE_K_LICENSE = 'tik_license_v2';
 const LICENSE_K_FLAG = 'tik_license_flag';
+const LICENSE_K_KEY_SAVED = 'tik_key_saved';   // key already copied to the native host by this install
 
 // Signed verdicts that take the license away at once (and are stored, signed, in place of the old verdict).
 // Anything else that is signed (db_error, activate_race, no_duration...) and every unsigned or network error
@@ -65,7 +68,7 @@ const LICENSE_MESSAGES = {
   banned: 'Key đã bị khóa',
   expired: 'Key đã hết hạn',
   unused: 'Key chưa được kích hoạt',
-  wrong_device: 'Key đã đăng ký cho máy khác (liên hệ để đổi máy)',
+  wrong_device: 'Key đã đăng ký cho máy khác (hoặc profile Chrome khác). Cài cầu nối "Mở app sửa video" để dùng chung key giữa các profile, hoặc liên hệ để đổi máy',
   not_found: 'Key không tồn tại',
   bad_signature: 'Phản hồi server không xác thực được',
   network_error: 'Lỗi kết nối mạng',
@@ -93,6 +96,9 @@ const LICENSE_MESSAGES = {
   tampered: 'Dữ liệu bản quyền không hợp lệ. Vui lòng kết nối Internet và nhập lại key',
   clock_changed: 'Đồng hồ máy bị thay đổi, vui lòng kết nối Internet',
   offline_expired: 'Bản quyền cần kết nối Internet để xác thực lại',
+  other_pc: 'Bản quyền này thuộc máy khác. Mỗi key chỉ dùng cho 1 PC',
+  no_host: 'Không xác nhận được máy này. Chạy file cài trong thư mục native_host rồi nhấn Kiểm tra lại',
+  need_pc_id: 'Cần cài Native Host (thư mục native_host) trước khi kích hoạt',
   storage_error: 'Không lưu được dữ liệu bản quyền',
   forbidden: 'Không được phép thực hiện thao tác này',
   internal_error: 'Lỗi nội bộ, vui lòng thử lại',
@@ -186,22 +192,150 @@ async function licenseHmacHex(message) {
 }
 
 // ----- machine id -----
-let licenseMachineIdPromise = null;   // single-flight guard for the first creation only
+// machine_id identifies the PC, not the Chrome profile. Every profile has its own chrome.storage.local and removing the
+// extension wipes it, so a random id kept there made a second profile or a reinstall look like another machine.
+//  - Preferred: "pc-" + 32 hex = SHA-256 of the Windows MachineGuid, read by the native host of the editor bridge
+//    (action machine_guid, host version 7+). Same on every Chrome profile of this Windows install and after a reinstall.
+//    Only the hash leaves the machine, never the MachineGuid itself.
+//  - Fallback (host missing, too old, not Windows, no answer): a random UUID kept in chrome.storage.local (old behaviour).
+//  - An install that already holds a license blob or a trial request keeps the id it has: the server bound that key / trial
+//    to it (and stacks days by it), so changing it would orphan them. It can move to the PC id once those are gone.
+const LICENSE_NATIVE_HOST = 'com.tik_video_toolkit.editor_bridge';
+const LICENSE_NATIVE_TIMEOUT_MS = 15000;  // a cold start of the .exe host can take a few seconds
+const LICENSE_NATIVE_RETRY_MS = 60000;    // a missing / old host is not asked again for a minute
+const LICENSE_PC_ID_RE = /^pc-[0-9a-f]{32}$/;
+const LICENSE_GUID_RE = /^[0-9A-Fa-f-]{16,64}$/;
+let licenseNativeFailedAt = 0;            // throttle only, not license state
+
+function licenseIsPcId(v) {
+  return typeof v === 'string' && LICENSE_PC_ID_RE.test(v);
+}
+
+// Windows MachineGuid from the native host, or '' (host not installed, version < 7, not Windows, bad answer, timeout).
+function licenseNativeMachineGuid() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (value) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    const timer = setTimeout(() => finish(''), LICENSE_NATIVE_TIMEOUT_MS);
+    try {
+      chrome.runtime.sendNativeMessage(LICENSE_NATIVE_HOST, { action: 'machine_guid' }, (resp) => {
+        const err = chrome.runtime.lastError;   // read it: Chrome logs an unchecked one
+        const guid = !err && resp && resp.ok === true && typeof resp.machine_guid === 'string' ? resp.machine_guid.trim() : '';
+        finish(LICENSE_GUID_RE.test(guid) ? guid : '');
+      });
+    } catch (e) {
+      finish('');
+    }
+  });
+}
+
+// "pc-<32 hex>" for this PC, or '' when the host cannot tell.
+let licensePcIdPromise = null;            // concurrent callers share one host request
+
+function licensePcMachineId() {
+  if (!licensePcIdPromise) licensePcIdPromise = licenseReadPcMachineId().finally(() => { licensePcIdPromise = null; });
+  return licensePcIdPromise;
+}
+
+async function licenseReadPcMachineId() {
+  if (Date.now() - licenseNativeFailedAt < LICENSE_NATIVE_RETRY_MS) return '';
+  const guid = await licenseNativeMachineGuid();
+  if (!guid) {
+    licenseNativeFailedAt = Date.now();
+    return '';
+  }
+  const digest = await crypto.subtle.digest('SHA-256', licenseEnc.encode('tik_extension|machine|' + guid.toLowerCase()));
+  return 'pc-' + licenseBytesToHex(digest).slice(0, 32);
+}
+
+const LICENSE_K_PC_OK = 'tik_pc_ok';   // storage.session: PC id confirmed by the host since the browser started
+
+// A cached "pc-" id travels with a copied Chrome profile, so it is compared with this computer once per browser session.
+// -> '' (this computer) | 'other_pc' | 'no_host' (cannot tell: locked and asked again later, nothing is deleted)
+async function licensePcState(id) {
+  try { if ((await chrome.storage.session.get(LICENSE_K_PC_OK))[LICENSE_K_PC_OK] === id) return ''; } catch (e) { /* ask the host */ }
+  const live = await licensePcMachineId();
+  if (!live) return 'no_host';
+  if (live !== id) {
+    await chrome.storage.local.set({ [LICENSE_K_MACHINE]: live });
+    return 'other_pc';
+  }
+  try { await chrome.storage.session.set({ [LICENSE_K_PC_OK]: id }); } catch (e) { /* ask again next time */ }
+  return '';
+}
+
+// True when this install already holds something the server tied to its current machine id.
+async function licenseHasBoundState() {
+  try {
+    const s = await chrome.storage.local.get([LICENSE_K_LICENSE, TRIAL_K_REQUEST, TRIAL_K_DONE]);
+    return s[LICENSE_K_LICENSE] != null || s[TRIAL_K_REQUEST] != null || s[TRIAL_K_DONE] != null;
+  } catch (e) {
+    return true;   // cannot tell: do not change the id
+  }
+}
+
+let licenseMachineIdPromise = null;   // single-flight guard for creating / upgrading the id
 
 async function licenseGetMachineId(create) {
   const cur = (await chrome.storage.local.get(LICENSE_K_MACHINE))[LICENSE_K_MACHINE];
-  if (typeof cur === 'string' && cur.length >= 8) return cur;
-  if (!create) return '';
+  if (licenseIsPcId(cur)) {
+    if (!create || await licensePcState(cur) !== 'other_pc') return cur;
+    return (await chrome.storage.local.get(LICENSE_K_MACHINE))[LICENSE_K_MACHINE];
+  }
+  const hasCur = typeof cur === 'string' && cur.length >= 8;
+  if (!create) return hasCur ? cur : '';
   if (!licenseMachineIdPromise) {
     licenseMachineIdPromise = (async () => {
       const again = (await chrome.storage.local.get(LICENSE_K_MACHINE))[LICENSE_K_MACHINE];
-      if (typeof again === 'string' && again.length >= 8) return again;
+      if (licenseIsPcId(again)) return again;
+      const hasAgain = typeof again === 'string' && again.length >= 8;
+      if (hasAgain && await licenseHasBoundState()) return again;   // bound on the server to this id: keep it
+      const pc = await licensePcMachineId();
+      if (pc) {
+        await chrome.storage.local.set({ [LICENSE_K_MACHINE]: pc });
+        return pc;
+      }
+      if (hasAgain) return again;
       const id = crypto.randomUUID();
       await chrome.storage.local.set({ [LICENSE_K_MACHINE]: id });
       return id;
     })().finally(() => { licenseMachineIdPromise = null; });
   }
   return licenseMachineIdPromise;
+}
+
+// ----- key backup (native host version 8+) -----
+// Removing the extension wipes chrome.storage.local, so the native host keeps a copy of the key on the PC.
+function licenseNativeCall(message) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), LICENSE_NATIVE_TIMEOUT_MS);
+    const finish = (value) => { clearTimeout(timer); resolve(value); };
+    try {
+      chrome.runtime.sendNativeMessage(LICENSE_NATIVE_HOST, message, (resp) => {
+        const err = chrome.runtime.lastError;
+        finish(!err && resp && resp.ok === true ? resp : null);
+      });
+    } catch (e) {
+      finish(null);
+    }
+  });
+}
+
+async function licenseSavedKey() {
+  const resp = await licenseNativeCall({ action: 'key_load' });
+  return resp ? licenseNormalizeKey(resp.key) : '';
+}
+
+async function licenseBackupKey(key, force) {
+  try {
+    if (!force && (await chrome.storage.local.get(LICENSE_K_KEY_SAVED))[LICENSE_K_KEY_SAVED] === key) return;
+    if (await licenseNativeCall({ action: 'key_save', key: key })) await chrome.storage.local.set({ [LICENSE_K_KEY_SAVED]: key });
+  } catch (e) { /* the license itself is already stored */ }
 }
 
 // ----- request / response -----
@@ -327,8 +461,12 @@ async function licenseEvaluate() {
   try { p = JSON.parse(blob.data_str); } catch (e) { return tampered(hint); }
   if (!p || typeof p !== 'object' || p.app_name !== LICENSE_APP_NAME ||
       licenseNormalizeKey(blob.license_key) !== blob.license_key || p.license_key !== blob.license_key ||
-      p.machine_id !== blob.machine_id || p.machine_id !== store[LICENSE_K_MACHINE]) {
+      p.machine_id !== blob.machine_id) {
     return tampered(hint);
+  }
+  if (p.machine_id !== store[LICENSE_K_MACHINE]) {
+    const moved = licenseIsPcId(p.machine_id) && licenseIsPcId(store[LICENSE_K_MACHINE]);
+    return moved ? licenseMakeStatus({ reason: 'other_pc', key_hint: hint }) : tampered(hint);
   }
   const cachedAt = blob.cached_at_local;
   if (!licenseIsInt(cachedAt) || cachedAt <= 0 || !licenseIsInt(p.server_time) || !licenseIsInt(p.issued_at) || !licenseIsInt(p.ttl)) {
@@ -359,6 +497,9 @@ async function licenseEvaluate() {
   // Remaining time on the SERVER's clock: server_time + time elapsed locally since the cache was made.
   const remaining = p.expire_at_ts - (p.server_time + elapsed);
   if (remaining <= 0) return licenseMakeStatus(Object.assign(base, { reason: 'expired' }));
+
+  const pcLock = licenseIsPcId(p.machine_id) ? await licensePcState(p.machine_id) : '';
+  if (pcLock) return licenseMakeStatus(Object.assign(base, { reason: pcLock }));
 
   return licenseMakeStatus(Object.assign(base, {
     reason: 'ok',
@@ -429,7 +570,7 @@ async function licenseSaveBlob(req, out, prev) {
     cached_at_local: licenseNowSec(),
     max_server_time_seen: Math.max(prevMax, st),
   };
-  await chrome.storage.local.set({ [LICENSE_K_LICENSE]: blob });
+  await chrome.storage.local.set({ [LICENSE_K_LICENSE]: blob, [LICENSE_K_MACHINE]: req.machine_id });
 }
 
 function licenseArmRetry() {
@@ -443,7 +584,7 @@ async function licenseFinish(mode, verdict, ok, lastError) {
   // Locked only because the server could not be reached (laptop just woke up and Wi-Fi is not back yet, short
   // outage): try again in a minute instead of waiting for the next 15-minute alarm. While the network is down no
   // request leaves the machine, so this cannot load the server. An install still inside its grace time needs no retry.
-  if (!ok && verdict === 'network_error' && status.licensed !== true && status.reason !== 'no_key' && status.final !== true) {
+  if (!ok && (verdict === 'network_error' || verdict === 'no_host') && status.licensed !== true && status.reason !== 'no_key' && status.final !== true) {
     licenseArmRetry();
   }
   return {
@@ -461,26 +602,38 @@ async function licenseDoRequest(mode, rawKey) {
 
   let key = prevKey;
   if (mode === 'activate' && typed) key = licenseNormalizeKey(typed);   // a typed key always wins over the stored one
+  else if (mode === 'activate' && !prev) key = await licenseSavedKey();   // nothing typed, e.g. after a reinstall
   if (!key) return licenseFinish(mode, typed ? 'invalid_key' : (prev ? 'tampered' : 'no_key'), false, undefined);
 
   let machineId;
   try { machineId = await licenseGetMachineId(true); } catch (e) { return licenseFinish(mode, 'storage_error', false, undefined); }
   // A check always concerns the stored install: if the machine id no longer matches, the stored data cannot be trusted.
-  if (mode === 'check' && (!prev || prev.machine_id !== machineId)) return licenseFinish(mode, 'tampered', false, undefined);
+  if (mode === 'check' && (!prev || prev.machine_id !== machineId)) return licenseFinish(mode, prev && licenseIsPcId(prev.machine_id) && licenseIsPcId(machineId) ? 'other_pc' : 'tampered', false, undefined);
+
+  let oldId = '';
+  if (licenseIsPcId(machineId)) {
+    if (await licensePcState(machineId) === 'no_host') return licenseFinish(mode, 'no_host', false, undefined);
+  } else {
+    // Bound to a random id (no native host back then): the server moves the key to the PC id.
+    const pc = await licensePcMachineId();
+    if (pc) { oldId = machineId; machineId = pc; }
+  }
 
   const req = await licenseBuildRequest(key, machineId, mode);
+  if (oldId) req.old_machine_id = oldId;
   const sent = await licensePost(req, mode === 'activate' ? LICENSE_TIMEOUT_ACTIVATE_MS : LICENSE_TIMEOUT_CHECK_MS);
   const out = await licenseInterpret(req, sent);
 
   if (out.kind === 'ok') {
     try { await licenseSaveBlob(req, out, prev); } catch (e) { return licenseFinish(mode, 'storage_error', false, undefined); }
+    licenseBackupKey(req.license_key, mode === 'activate');   // not awaited: a slow host must not delay the answer
     return licenseFinish(mode, 'active', true, '');
   }
   if (out.kind === 'verdict') {
     if (LICENSE_FINAL_VERDICTS.has(out.verdict)) {
       // Only a verdict about the key stored on this install replaces the stored (signed) verdict.
       // A failed activation of some OTHER key leaves the current license untouched.
-      const sameInstall = !!prev && prevKey === req.license_key && prev.machine_id === req.machine_id;
+      const sameInstall = !!prev && prevKey === req.license_key && prev.machine_id === (oldId || req.machine_id);
       if (sameInstall) {
         try { await licenseSaveBlob(req, out, prev); } catch (e) { return licenseFinish(mode, 'storage_error', false, undefined); }
         return licenseFinish(mode, out.verdict, false, '');
@@ -954,9 +1107,15 @@ function licenseOnMessage(msg, sender, sendResponse) {
       break;
     // Changing the license is allowed from the extension's own pages (popup) only, never from a content script.
     case 'LICENSE_ACTIVATE':
+      licenseNativeFailedAt = 0;   // a click always asks the host again
       job = licenseIsExtensionPage(sender) ? licenseActivate(msg.key) : forbidden();
       break;
+    // The popup only learns that a key exists, never the key itself.
+    case 'LICENSE_SAVED_KEY':
+      job = licenseIsExtensionPage(sender) ? licenseSavedKey().then((k) => ({ ok: true, saved: !!k })) : forbidden();
+      break;
     case 'LICENSE_CHECK':
+      licenseNativeFailedAt = 0;
       job = licenseIsExtensionPage(sender) ? licenseCheck() : forbidden();
       break;
     case 'LICENSE_CLEAR':

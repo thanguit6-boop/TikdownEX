@@ -5,7 +5,7 @@
  *
  * Card recognition mirrors the existing Search/Explore 4-button module
  * (assets/tiktok-hook.js) so the checkbox always lands on the
- * exact same cards as the PiP/Player/Download/Speed buttons:
+ * exact same cards as the Player/Download/Speed buttons:
  *   - page: /search or /explore
  *   - host: an <a href*="/video/"> whose box is card-sized (76–720 / 76–1100)
  *           and that contains an <img>/<video>/<picture>/<canvas> or a
@@ -13,7 +13,7 @@
  *
  * Download re-uses the existing background handlers verbatim:
  *   - TIKTOK_DOWNLOAD        (same message the existing Download buttons send)
- *   - GET_TIKTOK_METADATA    (same message the existing PiP button flow uses)
+ *   - GET_TIKTOK_METADATA    (same message the existing player button flow uses)
  * No source-resolving or chrome.downloads logic is duplicated here.
  *
  * "Open video player" re-uses the existing dedicated player window
@@ -48,7 +48,6 @@
     const PANEL_CLOSE_ID = NS + "panel_close";
     const PANEL_DL_PICKED_ID = NS + "panel_dl_picked";
     const PANEL_DL_ALL_ID = NS + "panel_dl_all";
-    const PANEL_DL_TP_ID = NS + "panel_dl_tikdowntp";
     const ROW_CHECK_CLASS = NS + "row_check";
     const ROW_THUMB_CLASS = NS + "row_thumb";
     const ROW_STATUS_CLASS = NS + "row_status";
@@ -188,23 +187,6 @@
         } catch {}
     }
 
-    // Same pattern again: plain, un-prefixed key shared with popup.html/popup.js's
-    // "Luôn hiển thị trên cùng" toggle. When ON, the row's "Open video player"
-    // button opens the video in an always-on-top Document PiP window (see
-    // previewPip below) instead of the regular popup window. Cached here so the
-    // click handler can read it synchronously; the onChanged listener keeps it
-    // live, so flipping the toggle applies to the very next click.
-    const PLAYER_ALWAYS_ON_TOP_SETTING_KEY = "playerAlwaysOnTop";
-    let playerAlwaysOnTop = false;
-
-    function loadPlayerAlwaysOnTopSetting() {
-        try {
-            chrome.storage.local.get(PLAYER_ALWAYS_ON_TOP_SETTING_KEY, (res) => {
-                playerAlwaysOnTop = !!(res && res[PLAYER_ALWAYS_ON_TOP_SETTING_KEY] === true);
-            });
-        } catch {}
-    }
-
     // Same pattern once more: plain, un-prefixed key shared with popup.html/popup.js's
     // "Hiển thị menu chuột phải là Thư mục con" toggle. When ON, right-clicking a
     // video thumbnail on the page shows the subfolder list (see the "Right-click
@@ -246,9 +228,6 @@
             if (changes[FOLDERS_COLLAPSED_KEY]) {
                 foldersCollapsed = changes[FOLDERS_COLLAPSED_KEY].newValue === true;
                 applyFoldersCollapsed();
-            }
-            if (changes[PLAYER_ALWAYS_ON_TOP_SETTING_KEY]) {
-                playerAlwaysOnTop = changes[PLAYER_ALWAYS_ON_TOP_SETTING_KEY].newValue === true;
             }
             if (changes[SUBFOLDER_CONTEXT_MENU_SETTING_KEY]) {
                 subfolderContextMenu = changes[SUBFOLDER_CONTEXT_MENU_SETTING_KEY].newValue === true;
@@ -1932,13 +1911,11 @@
     function openPlayerWindow(item, setStatus) {
         const url = item && item.url;
         if (!url) return;
-        // "Luôn hiển thị trên cùng": ordinary popup windows cannot be pinned on
-        // top, so use the Document PiP window (always above other windows).
-        // Needs Chrome's Document PiP; otherwise fall through to the popup.
-        if (playerAlwaysOnTop && window.documentPictureInPicture) {
-            previewPip(item, setStatus);
-            return;
-        }
+        // The new window asks the server for its stream right away: stop the hover prefetch of this tab from
+        // taking the server's one-request-per-second slot meanwhile.
+        try {
+            window.dispatchEvent(new CustomEvent("__DOWNLOAD_PREFETCH_PAUSE__"));
+        } catch {}
         try {
             const target = new URL("/search", location.origin);
             target.searchParams.set(PLAYER_REQUEST_PARAM, url);
@@ -1959,81 +1936,6 @@
         } catch {}
     }
 
-    /* ---------------- PIP preview (new: this is a "view", not a "download") ---------------
-     * Delegates to the exact same Document PiP flow the Search/Explore PiP
-     * button uses (assets/tiktok-hook.js, MAIN world): a scrubbable seek bar,
-     * custom transparent controls, and no native-PiP dark hover overlay.
-     * Runs in the ISOLATED world, so it bridges to that MAIN-world flow with a
-     * same-tick CustomEvent (dispatchEvent() calls listeners in every world
-     * synchronously — unlike postMessage(), which would lose the click's user
-     * gesture before tiktok-hook.js can call documentPictureInPicture.requestWindow()).
-     * tiktok-hook.js owns all "is this URL already showing / same-window
-     * switch / toggle-closed" logic, so this function only needs to relay the
-     * URL and reflect back whatever state it reports. */
-
-    let pipRequestSeq = 0;
-
-    function previewPip(item, setStatus) {
-        const url = item && item.url;
-        if (!url) return;
-        const requestId = "multi-pip-" + Date.now().toString(36) + "-" + (++pipRequestSeq);
-        let settled = false;
-
-        const finish = () => {
-            settled = true;
-            window.removeEventListener("__DOWNLOAD_MULTISELECT_PIP_RESPONSE__", onResponse);
-            clearTimeout(timeoutId);
-        };
-        const onResponse = (event) => {
-            const detail = event && event.detail;
-            if (!detail || detail.requestId !== requestId) return;
-            if (detail.state === "loading") {
-                // Not terminal — tiktok-hook.js still has an "ok"/"error"
-                // report coming for this same requestId once the stream is
-                // fetched and the PiP window actually opens, so the listener
-                // has to stay attached (finish() must NOT run here, or that
-                // second report is missed entirely and the row gets stuck
-                // showing "Đang tải…" forever instead of updating to "Đang
-                // xem").
-                setStatus && setStatus("Đang tải…");
-                return;
-            }
-            finish();
-            if (detail.state === "error") {
-                setStatus && setStatus(detail.message || "Không thể xem PIP video này", true);
-                return;
-            }
-            if (detail.state === "closed") {
-                // Toggled off by clicking the already-open thumbnail again.
-                clearWatchingItem(item);
-                return;
-            }
-            // "ok": opened, or switched in place from a different URL — mark
-            // this row as the one being watched (this also clears "Đang
-            // xem" off whichever other row, PiP or player, held it before).
-            watchingKind = "pip";
-            setWatchingItem(item);
-        };
-        // tiktok-hook.js reports "loading" almost immediately, so a stuck
-        // spinner past a few seconds means the bridge never got a listener
-        // (e.g. an unusual page state) rather than a slow network fetch.
-        const timeoutId = setTimeout(() => {
-            if (settled) return;
-            finish();
-            setStatus && setStatus("Không thể xem PIP video này", true);
-        }, 8000);
-
-        window.addEventListener("__DOWNLOAD_MULTISELECT_PIP_RESPONSE__", onResponse);
-        try {
-            window.dispatchEvent(new CustomEvent("__DOWNLOAD_MULTISELECT_PIP_REQUEST__", {
-                detail: { url, requestId },
-            }));
-        } catch {
-            finish();
-            setStatus && setStatus("PiP không được trình duyệt hỗ trợ", true);
-        }
-    }
-
     /* ---------------- selection state ---------------- */
 
     /** url -> { url, thumb, title, picked } */
@@ -2042,8 +1944,8 @@
     const urlCheckboxes = new Map();
 
     /* ---------------- "currently watching" indicator ----------------
-     * Shared between the PiP thumbnail button and the "open video player"
-     * button: only one row should ever show "Đang xem" at a time, no
+     * Shared between the thumbnail and the "open video player"
+     * button (both open the player window): only one row should ever show "Đang xem" at a time, no
      * matter which of the two actions opened it. Tracked by item (not by
      * a row/status closure) because the list can be fully rebuilt while
      * a video is open (renderPanelList/removePanelRowByUrl swap out row
@@ -2067,10 +1969,9 @@
         row.style.boxShadow = watching ? ROW_RING_WATCHING : "";
     }
 
-    // Which kind of player `watchingItem` was opened in ("pip" = always-on-top
-    // Document PiP player, "popup" = the dedicated player window) and, for the
-    // latter, the window itself: the keyboard shortcuts (see "Keyboard
-    // shortcuts for quick review") need both to move on to the next video.
+    // Which kind of player `watchingItem` was opened in ("popup" = the dedicated
+    // player window) and the window itself: the keyboard shortcuts (see
+    // "Keyboard shortcuts for quick review") need both to move on to the next video.
     let watchingKind = "";
     let playerWin = null;
 
@@ -2086,25 +1987,13 @@
     }
 
     // Clears `item`'s "Đang xem" indicator, but only while it's still the
-    // one being tracked — guards against a late/stale event (e.g. an old
-    // PiP "closed" response) overwriting a status set by a newer action.
+    // one being tracked — guards against a late/stale event (e.g. the close
+    // poll of an old player window) overwriting a status set by a newer action.
     function clearWatchingItem(item) {
         if (watchingItem !== item) return;
         watchingItem = null;
         setRowStatus(item, "");
     }
-
-    // The MAIN-world hook (tiktok-hook.js) broadcasts this whenever a PiP
-    // window it manages closes for any reason — the native close button on
-    // the PiP window, navigating it away, "leavepictureinpicture" — not just
-    // the toggle-off-by-clicking-the-thumbnail-again path already covered by
-    // previewPip's own request/response above. Clears "Đang xem" for that
-    // URL if it's still the one currently marked (no-op otherwise).
-    window.addEventListener("__DOWNLOAD_MULTISELECT_PIP_CLOSED__", (event) => {
-        const url = event && event.detail && event.detail.url;
-        if (!url || !watchingItem || watchingItem.url !== url) return;
-        clearWatchingItem(watchingItem);
-    });
 
     /* ---------------- rename-on-download (panel-only naming) ---------------- */
 
@@ -2642,12 +2531,11 @@
     }
 
     /* ---------------- Player select button bridge ----------------
-     * The dedicated player window and the always-on-top (Document PiP) player
-     * each carry a select button, built by assets/tiktok-hook.js (MAIN world),
+     * The dedicated player window carries a select button, built by
+     * assets/tiktok-hook.js (MAIN world),
      * that looks and behaves like the on-card checkbox: it ticks / unticks
      * the video being played in this same selection. The selection only
-     * lives here, so the button talks to this module with CustomEvents (same
-     * cross-world pattern as the PiP bridge):
+     * lives here, so the button talks to this module with CustomEvents:
      *   hook -> here : __DOWNLOAD_MULTISELECT_SELECT_TOGGLE__ { url, thumb, title }
      *   hook -> here : __DOWNLOAD_MULTISELECT_SELECT_QUERY__  { url }
      *   here -> hook : __DOWNLOAD_MULTISELECT_SELECTION_STATE__ { url, selected }
@@ -2673,8 +2561,8 @@
         } catch {}
     }
 
-    // Blanks every player that is showing `url` (hook: Document PiP player and
-    // every player window of this tab). The dedicated window opened from this
+    // Blanks every player that is showing `url` (hook: every player window of
+    // this tab). The dedicated window opened from this
     // panel is also told directly, in case it has not talked to the hook yet.
     function clearPlayersShowing(url) {
         if (!url) return;
@@ -2689,7 +2577,7 @@
     }
 
     // The video a player shows was handed to the editor app and left the list; `item` is the video that
-    // followed it. The players showing `url` (hook: Document PiP player, and through the tab the player
+    // followed it. The players showing `url` (hook: through the tab, the player
     // windows) go on with `item`, loaded but paused. `wasWatched`: the row of `url` was the one marked
     // "Đang xem", so that mark moves on to `item` as well.
     //   here -> hook : __DOWNLOAD_MULTISELECT_PLAYER_ADVANCE__ { url, nextUrl }
@@ -2706,9 +2594,8 @@
         if (watchingKind === "popup" && playerWin && !playerWin.closed) watchPlayerWindowClose(playerWin, item);
     }
 
-    // Closes every preview window of this tab (hook: Document PiP player and the
-    // player windows it opened; the dedicated window opened from this panel is
-    // closed here). Waits a moment so the player's toast ("Đã xóa video này.
+    // Closes every preview window of this tab (hook: the player windows it
+    // opened; the dedicated window opened from this panel is closed here). Waits a moment so the player's toast ("Đã xóa video này.
     // Danh sách trống.") can be read, and checks the list again when the time is
     // up: a video put back in the list meanwhile keeps the windows open.
     const PLAYER_CLOSE_EVENT = "__DOWNLOAD_MULTISELECT_PLAYER_CLOSE__";
@@ -2796,19 +2683,17 @@
      *   Space, F, G, M, ← →  play/pause, speed -/+, mute, seek: done by the player
      * The players (assets/tiktok-hook.js, MAIN world) handle their own keys while
      * they have the focus. The list keys (T R C) need this list, so the hook
-     * relays them here, like the select button does (CustomEvent for the
-     * Document PiP player; postMessage through this tab for the player window).
+     * relays them here, like the select button does (postMessage through this
+     * tab for the player window).
      * While a player opened from this panel is open and the panel is showing,
      * the same keys also work from this tab: list keys run here, playback keys
      * are forwarded to the player. Never while typing in a text field.
      *   hook -> here : __DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT__        { requestId, action, url, kind }
      *   here -> hook : __DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT_RESULT__ { requestId, kind, ok, text, loadUrl }
-     *   here -> hook : __DOWNLOAD_PLAYER_CONTROL__                     { action }  (PiP player)
      *   here -> player window: postMessage { type: PLAYER_CONTROL / PLAYER_SHORTCUT_RESULT }
      */
     const PLAYER_SHORTCUT_EVENT = "__DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT__";
     const PLAYER_SHORTCUT_RESULT_EVENT = "__DOWNLOAD_MULTISELECT_PLAYER_SHORTCUT_RESULT__";
-    const PLAYER_CONTROL_EVENT = "__DOWNLOAD_PLAYER_CONTROL__";
     const PLAYER_SHORTCUT_RESULT_MESSAGE = "__DOWNLOAD_PLAYER_SHORTCUT_RESULT__";
     const PLAYER_CONTROL_MESSAGE = "__DOWNLOAD_PLAYER_CONTROL__";
     const SHORTCUT_HELP_ID = NS + "shortcut_help";
@@ -2897,24 +2782,20 @@
         return { ok: true, item: list[to], silent: true, text: "[" + (to + 1) + "/" + list.length + "] " + shortcutClip(list[to].title) };
     }
 
-    // Brings `item` up in the same kind of player the key was pressed for.
-    // A player window loads the video itself when it gets `loadUrl` with the
-    // result (deliverShortcutResult), so only the bookkeeping is done here.
-    function openItemInPlayer(item, kind) {
-        if (kind === "popup") {
-            if (playerWin && !playerWin.closed) {
-                watchingKind = "popup";
-                setWatchingItem(item);
-                watchPlayerWindowClose(playerWin, item);
-            }
-            return;
+    // Marks `item` as the video the player window shows. The player window loads
+    // the video itself when it gets `loadUrl` with the result
+    // (deliverShortcutResult), so only the bookkeeping is done here.
+    function openItemInPlayer(item) {
+        if (playerWin && !playerWin.closed) {
+            watchingKind = "popup";
+            setWatchingItem(item);
+            watchPlayerWindowClose(playerWin, item);
         }
-        previewPip(item, (text, isError) => setRowStatus(item, text, isError));
     }
 
     // Answer for the player: a short toast, plus the video to load for a player
     // window. Asked from a player -> back through the hook (requestId set); asked
-    // from this tab -> straight to the player window, or the hook for the PiP one.
+    // from this tab -> straight to the player window.
     function deliverShortcutResult(kind, requestId, res) {
         if (!requestId) showCenterToast(res.text, res.ok ? "ok" : "warn", 1200);
         const detail = { requestId: requestId || "", kind, ok: res.ok, text: res.silent ? "" : res.text, loadUrl: res.loadUrl || "" };
@@ -2938,7 +2819,7 @@
         const res = handleListShortcut(action, url);
         if (res.item) {
             scrollRowIntoView(res.item);
-            openItemInPlayer(res.item, kind);
+            openItemInPlayer(res.item);
             if (kind === "popup") res.loadUrl = res.item.url;
         }
         deliverShortcutResult(kind, requestId, res);
@@ -2950,21 +2831,15 @@
         const url = typeof d.url === "string" ? videoUrl(d.url) : "";
         if (!url) return;
         const requestId = typeof d.requestId === "string" ? d.requestId.slice(0, 128) : "";
-        runPlayerShortcut(d.action, url, d.kind === "popup" ? "popup" : "pip", requestId);
+        runPlayerShortcut(d.action, url, "popup", requestId);
     });
 
-    // Playback keys pressed in this tab -> the player that shows `watchingItem`.
-    function sendPlayerControl(action, kind) {
-        if (kind === "popup") {
-            try {
-                if (playerWin && !playerWin.closed) {
-                    playerWin.postMessage({ channel: "download", type: PLAYER_CONTROL_MESSAGE, action }, location.origin);
-                }
-            } catch {}
-            return;
-        }
+    // Playback keys pressed in this tab -> the player window that shows `watchingItem`.
+    function sendPlayerControl(action) {
         try {
-            window.dispatchEvent(new CustomEvent(PLAYER_CONTROL_EVENT, { detail: { action } }));
+            if (playerWin && !playerWin.closed) {
+                playerWin.postMessage({ channel: "download", type: PLAYER_CONTROL_MESSAGE, action }, location.origin);
+            }
         } catch {}
     }
 
@@ -2981,9 +2856,9 @@
         if (ev.code === "Space" && target && (target.tagName === "BUTTON" || target.tagName === "A")) return;
         stopCardEvent(ev);
         if (ev.repeat && !SHORTCUT_REPEAT_ACTIONS.has(action)) return;
-        const kind = watchingKind || "pip";
+        const kind = watchingKind || "popup";
         if (SHORTCUT_LIST_ACTIONS.has(action)) runPlayerShortcut(action, watchingItem.url, kind, "");
-        else sendPlayerControl(action, kind);
+        else sendPlayerControl(action);
     }
 
     window.addEventListener("keydown", onPanelShortcutKey, true);
@@ -3073,13 +2948,59 @@
         return el;
     }
 
+    // Makes the card link usable as the anchor of our absolutely positioned controls
+    // WITHOUT changing the layout of TikTok's own card. TikTok's card link is now a
+    // display:inline <a> that only holds block / absolutely positioned children.
+    // Forcing position:relative on such a link makes its zero-size inline box the
+    // containing block of TikTok's absolutely positioned cover <img>: the image
+    // collapses to 0x0 (black thumbnail) and our right-anchored buttons land outside
+    // the card. When the nearest positioned ancestor already covers exactly the same
+    // box, the link is left alone and the controls resolve against that ancestor.
+    // Otherwise the link is made relative as before, but only if that does not shrink
+    // TikTok's own thumbnail: if it does, the change is undone.
+    function cardMediaArea(link) {
+        let best = 0;
+        link.querySelectorAll("img,video").forEach((el) => {
+            if (el.closest('[class*="__download_"]')) return;
+            const r = el.getBoundingClientRect();
+            best = Math.max(best, r.width * r.height);
+        });
+        return best;
+    }
+
+    function ensureCardAnchor(link) {
+        try {
+            const cs = getComputedStyle(link);
+            if (cs.position !== "static" || link.__tikAnchorRejected) return;
+            if (cs.display === "inline") {
+                const op = link.offsetParent;
+                if (op && op !== document.body && op !== document.documentElement && getComputedStyle(op).position !== "static") {
+                    const a = link.getBoundingClientRect();
+                    const b = op.getBoundingClientRect();
+                    if (
+                        Math.abs(a.left - b.left) <= 2 &&
+                        Math.abs(a.top - b.top) <= 2 &&
+                        Math.abs(a.width - b.width) <= 2 &&
+                        Math.abs(a.height - b.height) <= 2
+                    ) {
+                        return;
+                    }
+                }
+            }
+            const before = cardMediaArea(link);
+            link.style.setProperty("position", "relative", "important");
+            if (cardMediaArea(link) < before * 0.9) {
+                link.style.removeProperty("position");
+                link.__tikAnchorRejected = true;
+            }
+        } catch {}
+    }
+
     function attachCheckboxForLink(link) {
         if (!isThumbnailLink(link)) return;
         let checkboxEl = link.querySelector(":scope > ." + CHECKBOX_CLASS);
         if (!checkboxEl) {
-            try {
-                if (getComputedStyle(link).position === "static") link.style.setProperty("position", "relative", "important");
-            } catch {}
+            ensureCardAnchor(link);
             checkboxEl = makeCheckbox();
             checkboxEl.addEventListener(
                 "click",
@@ -3377,8 +3298,8 @@
     }
 
     /* ---------------- Right-click subfolder menu inside the player windows ----------------
-     * The same menu, opened by right-clicking the always-on-top (Document PiP)
-     * player or the dedicated "open video in a new window" player while the
+     * The same menu, opened by right-clicking the
+     * dedicated "open video in a new window" player while the
      * `subfolderContextMenu` option is ON. Those players are built by
      * assets/tiktok-hook.js (MAIN world), which draws the menu inside the
      * player's own window; the folder list and the selection live here, so it
@@ -3734,9 +3655,6 @@
             '<div title="Tải xuống" style="width:36px;height:36px;flex:none;border-radius:10px;background:linear-gradient(135deg,#a855f7,#22d3ee);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(168,85,247,.4);">' + footerDownloadIconSvg() + "</div>" +
             '<button type="button" id="' + PANEL_DL_PICKED_ID + '" title="Tải các video đã chọn" style="flex:1;height:36px;border:1.5px solid rgba(34,211,238,.55);border-radius:10px;background:rgba(34,211,238,.14);color:#67e8f9;font-weight:700;font-size:12.5px;cursor:pointer;">Đã chọn</button>' +
             '<button type="button" id="' + PANEL_DL_ALL_ID + '" title="Tải tất cả video trong danh sách" style="flex:1;height:36px;border:0;border-radius:10px;background:linear-gradient(135deg,#a855f7,#22d3ee);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;box-shadow:0 2px 10px rgba(168,85,247,.4);">Tất cả</button>' +
-            "</div>" +
-            '<div style="padding:0 12px 10px;flex:none;">' +
-            '<button type="button" id="' + PANEL_DL_TP_ID + '" title="Gửi các video đã tick sang TikdownTP để tải vào thư mục đã chọn (giữ Shift khi bấm để chọn lại file TikdownTP)" style="width:100%;height:36px;border:1.5px solid rgba(251,191,36,.55);border-radius:10px;background:rgba(251,191,36,.12);color:#fcd34d;font-weight:700;font-size:12.5px;cursor:pointer;">Tải bằng TikdownTP</button>' +
             "</div>";
         (document.body || document.documentElement).appendChild(panel);
 
@@ -3851,7 +3769,6 @@
         } catch {}
         panel.querySelector("#" + PANEL_DL_PICKED_ID).addEventListener("click", (ev) => onBatchDownloadClick(ev, true));
         panel.querySelector("#" + PANEL_DL_ALL_ID).addEventListener("click", (ev) => onBatchDownloadClick(ev, false));
-        panel.querySelector("#" + PANEL_DL_TP_ID).addEventListener("click", onTikdownTPClick);
         // Subfolder chips are re-ordered by dragging. This must be attached
         // BEFORE the capturing stopPropagation() loop right below: that loop
         // swallows pointerdown for everything inside the panel (the chips
@@ -3947,7 +3864,7 @@
             badgeHtml +
             '<input type="checkbox" class="' + ROW_CHECK_CLASS + '" ' + (item.picked !== false ? "checked" : "") +
             ' style="width:16px;height:16px;flex:none;accent-color:#22d3ee;cursor:pointer;" title="Chọn để tải trong lượt Download tiếp theo">' +
-            '<div class="' + ROW_THUMB_CLASS + '" title="Xem PIP" style="width:38px;height:54px;border-radius:6px;overflow:hidden;background:#000;flex:none;cursor:pointer;position:relative;">' +
+            '<div class="' + ROW_THUMB_CLASS + '" title="Open video player" style="width:38px;height:54px;border-radius:6px;overflow:hidden;background:#000;flex:none;cursor:pointer;position:relative;">' +
             (item.thumb ? '<img src="' + escapeHtml(item.thumb) + '" style="width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;">' : "") +
             "</div>" +
             '<div style="flex:1;min-width:0;">' +
@@ -3979,7 +3896,7 @@
         if (thumbImg) thumbImg.addEventListener("error", () => (thumbImg.style.display = "none"));
         row.querySelector("." + ROW_THUMB_CLASS).addEventListener("click", (ev) => {
             stopCardEvent(ev);
-            previewPip(item, setStatus);
+            openPlayerWindow(item, setStatus);
         });
         row.querySelector("." + ROW_PLAYER_CLASS).addEventListener("click", (ev) => {
             stopCardEvent(ev);
@@ -4119,7 +4036,7 @@
     const downloadingUrls = new Set();
 
     function setBatchButtonsBusy(busy) {
-        for (const id of [PANEL_DL_PICKED_ID, PANEL_DL_ALL_ID, PANEL_DL_TP_ID]) {
+        for (const id of [PANEL_DL_PICKED_ID, PANEL_DL_ALL_ID]) {
             const btn = document.getElementById(id);
             if (!btn) continue;
             btn.disabled = busy;
@@ -4255,201 +4172,6 @@
         }
     }
 
-    /* ---------------- "Tải bằng TikdownTP" ----------------
-     * Sends the ticked videos to TikdownTP instead of downloading them here:
-     *   - links: the TikTok page links of the ticked rows (query string dropped);
-     *   - name: the text of "Đặt tên khi tải" (TikdownTP adds its own numbering when a batch has several links);
-     *   - folder: the root folder chosen in "Video đã chọn", plus - in advanced mode - each row's
-     *     subfolder, one TikdownTP batch per folder. Chrome hides real paths, so the real path of the
-     *     root is found like for "Mở thư mục" (marker file + native host).
-     * The native host drops a command file in TikdownTP's inbox (opening TikdownTP first when it is not
-     * running); TikdownTP then fills its link box and name box, sets the folder and presses Start. The
-     * host only answers ok once TikdownTP has ACCEPTED the command, and only then do the videos leave
-     * the list; on any error they stay, so the button can simply be pressed again.
-     * Holding Shift while clicking asks for the TikdownTP file again (it is picked once and remembered).
-     */
-    const TIKDOWNTP_MAX_NAME_LENGTH = 150; // keep in sync with TIKDOWNTP_MAX_NAME_LEN in tik_native_host.py
-    const TIKDOWNTP_MAX_LINKS = 500; // keep in sync with TIKDOWNTP_MAX_LINKS in tik_native_host.py
-    const TIKDOWNTP_SEND_TOAST_MS = 30000;
-
-    // The video page without query string / fragment: search results add long tracking parameters and
-    // the host accepts links up to 500 characters only.
-    function tikdownTPLink(url) {
-        try {
-            const parsed = new URL(url);
-            return parsed.origin + parsed.pathname;
-        } catch {
-            return "";
-        }
-    }
-
-    // Real path + token of the folder chosen in "Video đã chọn" (same steps as runOpenDownloadFolder,
-    // also while "Mở app sửa video" is off). { ok: true, rootPath, rootToken } or { ok: false, text }.
-    async function resolveRootForTikdownTP() {
-        if (!rootDirLoaded) return { ok: false, text: "Đang tải thông tin thư mục, hãy thử lại sau giây lát." };
-        if (!rootDirHandle) {
-            return { ok: false, text: "Chưa chọn thư mục lưu video. Nhấp ô thư mục phía trên danh sách để chọn, TikdownTP sẽ tải vào thư mục đó." };
-        }
-        const rootName = typeof rootDirHandle.name === "string" ? rootDirHandle.name.trim() : "";
-        if (!rootName) return { ok: false, text: "Không đọc được tên thư mục đã chọn." };
-        let permission = await queryRootPermission();
-        if (permission !== "granted") permission = await requestRootPermission();
-        refreshSavePathUI();
-        if (permission !== "granted") {
-            return { ok: false, text: "Chưa có quyền với thư mục đã chọn. Nhấp ô thư mục để cấp lại quyền." };
-        }
-        let settings = await readEditorBridgeSettings();
-        let token = await editorRootToken();
-        if (!isEditorRootResolved(settings, rootName, token)) {
-            const found = await syncEditorRootFromList({ force: true });
-            if (found.busy) return { ok: false, text: found.text + " Hãy thử lại sau ít giây." };
-            if (!found.ok || !found.token) {
-                return { ok: false, text: found.text || "Không tìm được đường dẫn thật của thư mục." };
-            }
-            settings = await readEditorBridgeSettings();
-            token = found.token;
-        }
-        if (!settings.rootPath) return { ok: false, text: "Chưa xác định được đường dẫn thật của thư mục đã chọn." };
-        return { ok: true, rootPath: settings.rootPath, rootToken: token };
-    }
-
-    // Asks the native host to open its file dialog for TikdownTP.exe / TikdownTP.py (the service worker
-    // remembers the answer). { ok: true } / { ok: false, cancelled?, text }.
-    async function pickTikdownTPApp() {
-        showCenterToast("Chọn file TikdownTP.exe (hoặc TikdownTP.py) trong hộp thoại vừa mở.", "ok", 25000);
-        const picked = await sendMessage({ type: "EDITOR_BRIDGE_PICK_TIKDOWNTP" });
-        if (picked && picked.cancelled) return { ok: false, cancelled: true, text: "Đã hủy chọn file TikdownTP." };
-        if (!picked || !picked.success) {
-            return { ok: false, text: (picked && (picked.message || picked.error)) || "Không chọn được file TikdownTP." };
-        }
-        return { ok: true };
-    }
-
-    // { ok, cancelled?, text }. opts.repick: ask for the TikdownTP file again first (Shift + click).
-    async function runSendToTikdownTP(opts) {
-        const ticked = Array.from(selected.values()).filter((i) => i.picked !== false);
-        if (!ticked.length) return { ok: false, text: "Chưa tick video nào trong danh sách để gửi sang TikdownTP." };
-        // A video that is being saved right now (its own row button, a running batch, "Mở app sửa video")
-        // must not be sent as well.
-        const items = ticked.filter((i) => !downloadingUrls.has(i.url) && !editorOpeningUrls.has(i.url));
-        if (!items.length) return { ok: false, text: "Các video đã tick đang được tải, hãy thử lại sau khi tải xong." };
-        if (!rootDirLoaded) return { ok: false, text: "Đang tải thông tin thư mục, hãy thử lại sau giây lát." };
-        if (!rootDirHandle) {
-            return { ok: false, text: "Chưa chọn thư mục lưu video. Nhấp ô thư mục phía trên danh sách để chọn, TikdownTP sẽ tải vào thư mục đó." };
-        }
-        if (items.length > TIKDOWNTP_MAX_LINKS) {
-            return { ok: false, text: "Chỉ gửi được tối đa " + TIKDOWNTP_MAX_LINKS + " video mỗi lần. Hãy bỏ tick bớt video rồi gửi lại." };
-        }
-        if (!(await confirmRenameBeforeDownload())) return { ok: false, cancelled: true };
-        const resolved = await resolveDownloadBatch(items);
-        if (!resolved) return { ok: false, cancelled: true };
-        // The modals above can take a while: only what is still in the list counts.
-        const sending = resolved.filter((i) => selected.has(i.url) && !downloadingUrls.has(i.url));
-        if (!sending.length) return { ok: false, text: "Không còn video nào để gửi sang TikdownTP." };
-
-        // One TikdownTP batch per target folder: the chosen root, or - in advanced mode - the row's subfolder.
-        const groups = new Map();
-        for (const item of sending) {
-            const link = tikdownTPLink(item.url);
-            if (!link) return { ok: false, text: "Có video không có link hợp lệ." };
-            const folderName = advancedFolderMode && typeof item.folderName === "string" ? item.folderName : "";
-            if (!groups.has(folderName)) groups.set(folderName, []);
-            groups.get(folderName).push(link);
-        }
-
-        const root = await resolveRootForTikdownTP();
-        if (!root.ok) return root;
-        // Never let the host create a folder for a mapping that went stale (deleted / renamed folder).
-        for (const folderName of groups.keys()) {
-            if (!folderName) continue;
-            try {
-                await rootDirHandle.getDirectoryHandle(folderName, { create: false });
-            } catch {
-                // Wait for the rescan: it clears the stale mapping (and shows its own toast) before ours.
-                await rescanFolders();
-                return { ok: false, text: 'Không tìm thấy thư mục "' + folderName + '" (đã bị xóa hoặc đổi tên). Danh sách thư mục đã được làm mới, hãy chọn lại thư mục cho video rồi gửi lại.' };
-            }
-        }
-        // Read the name only now, after the modals: the user may have typed it there.
-        const renameInput = document.getElementById(PANEL_RENAME_INPUT_ID);
-        const name = sanitizeFsName(normalizeRenameBase(renameInput ? renameInput.value : renameDraft));
-        if (name.length > TIKDOWNTP_MAX_NAME_LENGTH) {
-            return { ok: false, text: "Tên đặt khi tải quá dài (tối đa " + TIKDOWNTP_MAX_NAME_LENGTH + " ký tự khi tải bằng TikdownTP)." };
-        }
-
-        let askedApp = false;
-        if (opts && opts.repick) {
-            const picked = await pickTikdownTPApp();
-            if (!picked.ok) return picked;
-            askedApp = true;
-        }
-        const request = {
-            type: "EDITOR_BRIDGE_SEND_TO_TIKDOWNTP",
-            rootPath: root.rootPath,
-            rootToken: root.rootToken,
-            name,
-            batches: Array.from(groups, ([folderName, links]) => ({ folderName, links })),
-        };
-        // Same guard as a download in progress, until the answer is in.
-        for (const item of sending) downloadingUrls.add(item.url);
-        let res;
-        try {
-            for (;;) {
-                showCenterToast(
-                    "Đang gửi " + sending.length + " video sang TikdownTP… (tự mở TikdownTP nếu chưa chạy)",
-                    "ok",
-                    TIKDOWNTP_SEND_TOAST_MS
-                );
-                res = await sendMessage(request);
-                // No (or a wrong) TikdownTP file saved yet: ask once, then try again.
-                if (res && res.needApp && !askedApp) {
-                    askedApp = true;
-                    const picked = await pickTikdownTPApp();
-                    if (!picked.ok) return picked;
-                    continue;
-                }
-                break;
-            }
-        } finally {
-            for (const item of sending) downloadingUrls.delete(item.url);
-        }
-        if (!res || !res.success) {
-            return { ok: false, text: (res && (res.message || res.error)) || "Không gửi được video sang TikdownTP." };
-        }
-        // TikdownTP has taken them over: they leave the list (not marked "Đã tải" on the cards - the
-        // download itself is only starting).
-        for (const item of sending) {
-            if (selected.has(item.url)) removeSelection(item.url);
-        }
-        return {
-            ok: true,
-            text: "✓ Đã gửi " + sending.length + " video sang TikdownTP" + (res.launched ? " (đã mở TikdownTP)" : "") + ", TikdownTP sẽ tự tải.",
-        };
-    }
-
-    // Shift + click: choose the TikdownTP file again.
-    async function onTikdownTPClick(ev) {
-        stopCardEvent(ev);
-        if (batchDownloadBusy) return;
-        batchDownloadBusy = true;
-        setBatchButtonsBusy(true);
-        try {
-            const result = await runSendToTikdownTP({ repick: ev.shiftKey === true });
-            if (result.ok) {
-                showCenterToast(result.text, "ok", 6000);
-            } else if (result.cancelled) {
-                hideCenterToast();
-            } else {
-                showCenterToast(result.text, "warn", result.text.length > 90 ? 9000 : 5000);
-            }
-        } catch (e) {
-            showCenterToast((e && e.message) || "Không gửi được video sang TikdownTP.", "warn", 5000);
-        } finally {
-            batchDownloadBusy = false;
-            setBatchButtonsBusy(false);
-        }
-    }
-
     function openPanel() {
         ensureFab();
         const panel = ensurePanel();
@@ -4567,7 +4289,6 @@
     loadPanelExpandedMode();
     loadFoldersCollapsed();
     loadAdvancedFolderSetting();
-    loadPlayerAlwaysOnTopSetting();
     loadSubfolderContextMenuSetting();
     loadAutoPasteClipboardSetting();
     restoreSelectionAndRename();

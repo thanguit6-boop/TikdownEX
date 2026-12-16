@@ -4,6 +4,9 @@ import { getDownloadResolverProof, licenseCheckIfStale } from './license.js';
 // ===== [Auto-reload] Tự tải lại extension sau khi hub ghi đè file =====
 import './auto-reload.js';
 // ===== [/Auto-reload] =====
+// ===== [Settings-backup] Giữ cài đặt khi gỡ rồi cài lại extension =====
+import './settings-backup.js';
+// ===== [/Settings-backup] =====
 
 // These are the privileged operations behind preview, player and download.
 // The UI flag is only a display hint; each protected call verifies the signed
@@ -660,6 +663,42 @@ function __arrayBufferToBase64(buffer) {
   const MODES = ["pip", "win"];
   const ANCHOR_KEYS = ["x", "y", "w", "h", "al", "at", "aw", "ah"];
 
+  // The player of mode "pip" (always on top) is a Document PiP window, which Windows keeps above every other window.  A
+  // Chrome window of its own cannot ask for that (chrome.windows has no way to set "always on top"), so the segment window
+  // docked beside it sank behind the other windows.  The native host of the editor bridge (tik_native_host, version 6 and
+  // later) sets the "topmost" flag of that one window - found by its title, which segments.js marks with " · PiP" - so the
+  // two stay on top together.  Without the host (or with an older one) nothing changes: the window is a normal one.
+  const NATIVE_HOST = "com.tik_video_toolkit.editor_bridge";
+  const PIN_RETRY_MS = 60000;
+  const pinnedWindows = new Set();
+  let pinFailedAt = 0;
+
+  // It follows its player: a PiP player is always on top, the dedicated window only with "Luôn hiển thị trên cùng".
+  const pinOnTop = async (windowId, mode) => {
+    if (mode === "win") {
+      const stored = await chrome.storage.local.get("playerAlwaysOnTop").catch(() => null);
+      if (!stored || stored.playerAlwaysOnTop !== true) return;
+    }
+    if (!Number.isInteger(windowId) || pinnedWindows.has(windowId)) return;
+    if (Date.now() - pinFailedAt < PIN_RETRY_MS) return; // the host is not there: do not ask again for every video
+    pinnedWindows.add(windowId);
+    try {
+      chrome.runtime.sendNativeMessage(NATIVE_HOST, { action: "topmost_segment_window", seconds: 6 }, (response) => {
+        const error = chrome.runtime.lastError; // read it: Chrome logs an unchecked one
+        if (error || !response || response.ok !== true) {
+          pinnedWindows.delete(windowId);
+          pinFailedAt = Date.now();
+        } else if (!(response.found > 0)) {
+          pinnedWindows.delete(windowId); // the window was not seen in time: the next video tries again
+        }
+      });
+    } catch {
+      pinnedWindows.delete(windowId);
+      pinFailedAt = Date.now();
+    }
+  };
+  chrome.windows.onRemoved.addListener((windowId) => pinnedWindows.delete(windowId));
+
   const toInt = (value, min, max, fallback) => {
     const n = Math.round(Number(value));
     return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
@@ -735,6 +774,7 @@ function __arrayBufferToBase64(buffer) {
         // Already open: reload it in place (same window), docked against the player where it is now.
         await chrome.tabs.update(found.tabId, { url: pageUrl(key, count, cols, src, anchor || found.anchor) });
         if (anchor) await chrome.storage.session.set({ [storeKey]: { windowId: found.windowId, anchor } });
+        pinOnTop(found.windowId, msg.mode);
         return;
       }
       if (msg.op !== "open") return; // the user closed it: only a new "open" brings it back
@@ -748,6 +788,7 @@ function __arrayBufferToBase64(buffer) {
       });
       if (win && Number.isInteger(win.id)) {
         await chrome.storage.session.set({ [storeKey]: { windowId: win.id, anchor } });
+        pinOnTop(win.id, msg.mode);
       }
     });
   };
@@ -1000,10 +1041,27 @@ function __arrayBufferToBase64(buffer) {
     return { ok: false };
   };
 
+  // "Luôn hiển thị trên cùng" for the dedicated player window.  chrome.windows cannot pin a window, so the native host
+  // (version 9 and later) does it, finding the window by the title tiktok-loader.js gives it.
+  const handlePin = async (msg, sender) => {
+    const tab = sender && sender.tab;
+    if (!tab || !Number.isInteger(tab.windowId)) return { ok: false };
+    let page;
+    try { page = new URL(String(sender.url || tab.url || "")); } catch { return { ok: false }; }
+    if (!/(^|\.)tiktok\.com$/i.test(page.hostname) || !page.searchParams.has(PLAYER_PARAM)) return { ok: false };
+    const win = await chrome.windows.get(tab.windowId);
+    if (!win || win.type !== "popup") return { ok: false };
+    const response = await chrome.runtime.sendNativeMessage("com.tik_video_toolkit.editor_bridge",
+      { action: "topmost_player_window", topmost: msg.topmost === true, seconds: 6 });
+    return { ok: !!(response && response.ok === true && response.found > 0) };
+  };
+
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-    if (!msg || msg.type !== "__DOWNLOAD_PLAYER_PLACE__") return false;
+    const handle = msg && msg.type === "__DOWNLOAD_PLAYER_PLACE__" ? handlePlace
+      : msg && msg.type === "__DOWNLOAD_PLAYER_PIN__" ? handlePin : null;
+    if (!handle) return false;
     if (!sender || sender.id !== chrome.runtime.id) return false;
-    handlePlace(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    handle(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
     return true;
   });
 })();
