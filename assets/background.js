@@ -721,6 +721,7 @@ function __arrayBufferToBase64(buffer) {
       if (!Number.isFinite(n) || Math.abs(n) > 100000) return null;
       out[name] = n;
     }
+    if (out.x <= -30000 || out.y <= -30000) return null; // a minimized window is reported at about (-32000, -32000): nothing to dock against
     return out.w > 0 && out.h > 0 ? out : null;
   };
 
@@ -813,7 +814,12 @@ function __arrayBufferToBase64(buffer) {
         update.top = top;
       }
     }
-    if (Object.keys(update).length) chrome.windows.update(windowId, update).catch(() => {});
+    if (!Object.keys(update).length) return;
+    // A minimized window (minimized together with its player, see below) stays as it is: setting its bounds would bring it back.
+    chrome.windows.get(windowId).then((win) => {
+      if (win && win.state === "minimized") return;
+      return chrome.windows.update(windowId, update);
+    }).catch(() => {});
   };
 
   // A click on a cell of the segment window: the player of this key (its tab)
@@ -855,6 +861,76 @@ function __arrayBufferToBase64(buffer) {
         await chrome.storage.session.remove(storeKey);
       }
     })().catch(() => {});
+  });
+
+  // ---- Minimize / restore together ----
+  // The player window (mode "win") and its segment window stay two windows of their own, each with its own taskbar button,
+  // but minimizing one of them ("-" or its taskbar button) now minimizes the other one too, and bringing one back from the
+  // taskbar brings the other one back.  chrome.windows has no "state changed" event: onBoundsChanged (a window that is
+  // minimized or restored changes its bounds) and onFocusChanged (a window brought back from the taskbar takes the focus)
+  // only make a look at the state of every player / segment pair.  Only a CHANGE of "minimized" acts, compared with the
+  // state seen last (kept in chrome.storage.session, so that it survives the service worker being stopped): moving, resizing
+  // or fitting a window does nothing.  The flag of the partner is written before the partner is changed, so that the event
+  // of that change finds nothing new to do.  The "pip" player (Document PiP) has no minimize button and is left out.
+  const MINIMIZED_PREFIX = "segmin:";
+
+  // Every open pair { player, segment }: the window of a "win" player's tab and its segment window.
+  const livePairs = async () => {
+    const all = await chrome.storage.session.get(null);
+    const pairs = [];
+    for (const storeKey of Object.keys(all)) {
+      const match = /^segwin:(\d+):win$/.exec(storeKey);
+      const rec = match ? all[storeKey] : null;
+      if (!rec || !Number.isInteger(rec.windowId)) continue;
+      try {
+        const tab = await chrome.tabs.get(Number(match[1]));
+        if (tab && Number.isInteger(tab.windowId) && tab.windowId !== rec.windowId) {
+          pairs.push({ player: tab.windowId, segment: rec.windowId });
+        }
+      } catch {}
+    }
+    return pairs;
+  };
+
+  const syncMinimized = async () => {
+    const pairs = await livePairs();
+    if (!pairs.length) return;
+    const stateOf = new Map();
+    for (const w of (await chrome.windows.getAll()) || []) stateOf.set(w.id, w.state);
+    for (const pair of pairs) {
+      const ids = [pair.player, pair.segment];
+      if (!stateOf.has(ids[0]) || !stateOf.has(ids[1])) continue; // one of them is gone
+      const keys = ids.map((id) => MINIMIZED_PREFIX + id);
+      const saved = await chrome.storage.session.get(keys);
+      for (let i = 0; i < 2; i++) {
+        const other = 1 - i;
+        const minimized = stateOf.get(ids[i]) === "minimized";
+        if (minimized === (saved[keys[i]] === true)) continue; // "minimized" did not change (moved, resized, focused...)
+        saved[keys[i]] = minimized;
+        const done = { [keys[i]]: minimized };
+        const follows = minimized === (stateOf.get(ids[other]) === "minimized"); // the partner is already in that state
+        if (!follows) {
+          saved[keys[other]] = minimized;
+          done[keys[other]] = minimized;
+          stateOf.set(ids[other], minimized ? "minimized" : "normal");
+        }
+        await chrome.storage.session.set(done);
+        if (follows) continue;
+        await chrome.windows.update(ids[other], { state: minimized ? "minimized" : "normal" });
+        if (!minimized) await chrome.windows.update(ids[i], { focused: true }); // the window that was clicked keeps the focus
+      }
+    }
+  };
+
+  // One look at a time (events come in bursts).
+  let syncChain = Promise.resolve();
+  const queueSync = () => {
+    syncChain = syncChain.then(syncMinimized).catch(() => {});
+  };
+  if (chrome.windows.onBoundsChanged) chrome.windows.onBoundsChanged.addListener(queueSync);
+  chrome.windows.onFocusChanged.addListener(queueSync);
+  chrome.windows.onRemoved.addListener((windowId) => {
+    chrome.storage.session.remove(MINIMIZED_PREFIX + windowId).catch(() => {});
   });
 })();
 // ===== [/Download] Segment popup window =====
