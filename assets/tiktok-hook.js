@@ -2083,10 +2083,11 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
   // Chrome's autoplay policy: an AudioContext may only be created or resumed once
   // the page has had a user gesture. Before that every attempt fails and Chrome
   // logs "The AudioContext was not allowed to start..." - the sampler retried
-  // every SAMPLE_INTERVAL_MS, which flooded the extension's Errors page. So the
-  // audio engine stays off until the first real click / tap / key press and then
-  // starts by itself (onUserGesture). Until then a video simply keeps its native
-  // volume (master level x the cautious start gain).
+  // every SAMPLE_INTERVAL_MS, which flooded the extension's Errors page. So unless
+  // Chrome already lets the context run (see getAudioContext), the audio engine
+  // stays off until the first real click / tap / key press and then starts by
+  // itself (onUserGesture). Until then a video simply keeps its native volume
+  // (master level x the cautious start gain).
   const GESTURE_EVENTS = ['pointerdown', 'pointerup', 'mousedown', 'touchend', 'keydown'];
   let userGestureSeen = false;
 
@@ -2113,17 +2114,26 @@ setInterval(()=>{if(location.href===lastHref)return;lastHref=location.href;const
     if (settings.enabled) applyToAllVideos(true);
   }
 
+  // navigator.userActivation is stricter than Chrome's own autoplay rule: the
+  // player window (window.open from a click) may start audio although nobody has
+  // clicked inside it yet. So create the context and ask it: 'running' means
+  // allowed. Creating a blocked context logs nothing, and it is never resumed
+  // (which would log) before the first gesture.
   function getAudioContext() {
-    if (audioContext) return audioContext;
-    if (!pageHasUserActivation()) return null;
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (!Context) return null;
-    try {
-      audioContext = new Context();
-      return audioContext;
-    } catch {
-      return null;
+    if (!audioContext) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return null;
+      try {
+        audioContext = new Context();
+      } catch {
+        return null;
+      }
+      // 'running' may only arrive after this call: pick up the waiting videos then.
+      audioContext.addEventListener('statechange', () => {
+        if (settings.enabled && audioContext.state === 'running') applyToAllVideos(true);
+      });
     }
+    return audioContext.state === 'running' || pageHasUserActivation() ? audioContext : null;
   }
 
   function resumeAudioContext(context) {
